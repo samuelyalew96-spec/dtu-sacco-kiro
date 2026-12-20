@@ -1,0 +1,453 @@
+DEBRE TABOR UNIVERSITY
+GAFAT INSTITUTE OF TECHNOLOGY
+DEPARTMENT OF INFORMATION TECHNOLOGY
+FINAL PROJECT DOCUMENTATION
+PROJECT TITLE: WEB-BASED SAVING AND LOAN MANAGEMENT SYSTEM FOR DEBRE TABOR UNIVERSITY SAVING AND CREDIT COOPERATIVE
+Prepared by:
+[TABLE]
+No. | Name | ID No.
+1 | Samual Ferede | 6630
+2 | Samual Yalew | 0645
+3 | Asnat Beyene | 0456
+4 | Bamlak Desalegn | 0673
+5 | Yalemwork Atalay | 1743
+[/TABLE]
+Academic Advisor Name: Dr. Mersha
+Debre Tabor, Ethiopia
+ABSTRACT
+Debre Tabor University Saving and Credit Cooperative (DTU SACCO) serves 609 active permanent university employees by collecting monthly savings and extending member loans. Currently, member registration, passbook updates, loan eligibility checks, and financial reporting rely on paper forms, physical passbooks, and standalone spreadsheets. This manual workflow causes duplicate record entry, arithmetic errors, slow loan approvals, limited member visibility, and weak audit controls.
+This project develops a Web-Based Saving and Loan Management System using Python, the Django framework, and a relational database (PostgreSQL or MySQL) under an iterative and incremental process model. The system automates member onboarding, 10% compulsory monthly salary deductions, voluntary deposits, bylaw-based loan eligibility checks (minimum 6-month active membership, zero active loan, 6× voluntary savings and shares multiplier, configurable loan ceiling currently ETB 300,000, 12–60 month tenor), guarantor validation, strict first-come, first-served loan queue management, early loan settlement, multi-stage committee approvals, CBE tri-signature check tracking, configurable interest and dividend parameters, role-based access control for five roles (Manager, Accountant, Cashier, Loan Committee, and Member), Excel payroll deduction import, an interactive guidance chatbot, SMS notifications, audit logging, and PDF/Excel reporting.
+LIST OF ABBREVIATIONS
+[TABLE]
+Abbreviation | Meaning
+CBE | Commercial Bank of Ethiopia
+CSS | Cascading Style Sheets
+CSV | Comma-Separated Values
+DTU | Debre Tabor University
+ER | Entity-Relationship
+ETB | Ethiopian Birr
+HTML | HyperText Markup Language
+HR | Human Resources
+INSA | Information Network Security Administration
+LAN | Local Area Network
+MySQL | My Structured Query Language
+OOAD | Object-Oriented Analysis and Design
+PostgreSQL | Postgre Structured Query Language
+RBAC | Role-Based Access Control
+SACCO | Saving and Credit Cooperative Organization
+SMS | Short Message Service
+SQLite | Structured Query Language Lite
+SRS | Software Requirements Specification
+UAT | User Acceptance Testing
+UML | Unified Modeling Language
+WBS | Work Breakdown Structure
+[/TABLE]
+CHAPTER 1: INTRODUCTION
+1.1 Background
+1.1.1 Background of the organization
+Debre Tabor University (DTU), established in 2008 G.C. (2001 E.C.) in Debre Tabor. To promote regular thrift and provide affordable credit, employees established the Debre Tabor University Saving and Credit Cooperative under Federal Cooperative Societies Proclamation No. 985/2016 . Based on official institutional records, the cooperative currently serves 609 active permanent university employees. A total of 1,148 employees have registered since the cooperative was established, including members who have since exited.
+Governance is led by the General Assembly and delegated to five specialized committees: Management, Loan, Control/Supervisory, Disciplinary, and Educational and Promotion Committees. Routine operations are executed by three permanent staff: the General Manager, Accountant, and Cashier. Currently, core tasks such as member registration, monthly savings posting, loan eligibility verification, and financial reporting rely primarily on paper forms, physical passbooks, and standalone spreadsheets, making operations slow and error-prone as membership grows.
+1.1.2 Background of the project
+Saving and Credit Cooperative Organizations (SACCOs) help university employees build regular savings and access fair-interest credit without relying on informal lenders or lengthy commercial loan procedures. Although DTU SACCO plays a vital role for its 609 active members, its manual passbook and spreadsheet workflow creates duplicate data entry, slow loan dossier routing, manual calculation errors, and limited member visibility.
+This project develops a Web-Based Saving and Loan Management System using Python, the Django framework, and a relational database (PostgreSQL or MySQL) . By digitizing member on boarding, 10% compulsory monthly salary deductions, bylaw-driven loan checks (minimum 6-month active membership, zero active loan, 6× voluntary savings and shares multiplier, configurable loan ceiling currently ETB 300,000, 12–60 month tenor), guarantor validation, first-come, first-served queue management, early loan settlement, multi-stage committee approvals, CBE tri-signature check tracking, configurable financial parameters, Excel payroll deduction import, SMS notifications, an interactive guidance chatbot, audit logging, and PDF/Excel reporting, the system provides a reliable and transparent platform for DTU SACCO.
+1.2 Motivation
+This project is motivated by the following operational needs:
+Replacing manual paper ledgers, physical passbooks, and unlinked spreadsheets with a secure, centralized digital database.
+Shortening loan evaluation and approval turnaround times through automated eligibility verification.
+Enabling cooperative members to view savings balances, loan schedules, and deduction histories remotely without visiting the office.
+Keeping members informed through automated SMS notifications and an interactive chatbot that explains borrowing conditions, required documents, and calculation formulas.
+Streamlining monthly payroll deductions through Excel deduction-sheet import and simplifying periodic financial reporting for management and statutory auditors.
+Applying software engineering, database design, and web development skills to solve a real-world institutional financial problem.
+1.3 Statement of the Problem
+Field investigation at the DTU SACCO office identified the following core operational problems:
+Dual record entry and discrepancies: Monthly savings and loan repayments are recorded twice, hand-written in physical passbooks and typed into office spreadsheets. The two records often do not match, which causes reconciliation problems.
+Manual calculation errors: Staff calculate these by hand, so arithmetic mistakes happen:
+the 10% compulsory savings
+the 6× borrowing cap, up to the ETB 300,000 ceiling
+interest and penalties
+12-to-60-month repayment schedules
+Slow loan processing: Staff must manually check:
+the minimum membership period
+clearance of any prior loan
+guarantor status and concurrent obligations
+marital status and spousal consent
+Paper folders are then routed between committees, which causes significant delays.
+No transparent loan queue or member alerts: Loan applications are not evaluated in an auditable first-come, first-served order. Members are also not told automatically about monthly deductions or loan disbursements.
+Lack of remote access: Members cannot check their account online. They must visit the office during working hours, which creates queues and interrupts staff work.
+Weak security and audit ability: Paper files can be damaged or lost. Spreadsheets have no role-based permissions. Nothing automatically records who changed a financial record.
+1.4 Objectives
+General objective
+The general objective of this project is to design and develop secure Web-Based Saving and Loan Management System for  Debre Tabor University Saving and Credit Cooperative.
+1.4.2 Specific objectives
+To achieve the general objective, the project will be:
+To study the existing saving and loan procedures, bylaws, and committee workflows of DTU SACCO.
+To specify the functional and non-functional requirements in a Software Requirements Specification (SRS).
+To design the system architecture, database schema, and user interfaces using UML and ER modeling.
+To implement member on boarding and profile management with role-based access control (RBAC) for the Manager, Accountant, Cashier, Loan Committee, and Member roles.
+To automate the 10% compulsory monthly savings, voluntary deposits, withdrawals, configurable savings interest, and digital account statements.
+To implement loan applications with automated bylaw checks (6 months of membership, no active loan, 6× multiplier, loan ceiling, 12–60 month tenor), guarantor validation, and multi-stage approval.
+To manage loan evaluation through an audit able first-come, first-served queue and to support early loan settlement without ongoing interest.
+To provide a configuration interface for the loan interest rate, savings interest rate, loan ceiling, and dividend distribution, so they are not hard coded.
+To enable Accountants to import Excel payroll deduction sheets from DTU Finance to bulk-credit member savings and loan settlements.
+To integrate a guidance chatbot and an SMS notification service for monthly deductions, loan disbursements, and balance changes.
+To maintain a tamper-evident audit log, generate PDF and Excel reports, and validate the system through structured testing.
+1.5 Scope and Limitations
+1.5.1 Scope of the project
+Member Management: digital registration, employment verification, profile management, and status tracking.
+Savings Management: the 10% compulsory monthly deduction, voluntary deposits and withdrawals, configurable voluntary-savings interest (default 7%), and digital statements.
+Loan and Guarantor Management: online applications, automated eligibility checks (6 months of membership, no active loan, 6× multiplier, loan ceiling), guarantor validation, first-come, first-served queue, spousal consent logging, multi-stage committee approval, CBE check tracking, amortization and penalties (default 10% annual), and early settlement without ongoing interest.
+Role-Based Access and Reporting: separate portals for the Manager, Accountant, Cashier, Loan Committee, and Member, with PDF/Excel reports, data backup, and an audit log.
+System Configuration and Dividends: an admin interface for the loan interest rate, savings interest rate, loan ceiling, and dividend settings, with annual surplus shared in proportion to member shares.
+Integration and Automation: Excel payroll deduction import from DTU Finance, a guidance chatbot, and SMS notifications
+1.5.2 Limitations and delimitation .
+No Direct Core Banking API: Direct electronic fund transfers with Commercial Bank of Ethiopia (CBE) are excluded; check numbers and bank deposit references are logged manually. Direct bank core integration via INSA is likewise out of scope.
+Batch Payroll Interface: Direct live integration with the DTU HR/Payroll database is excluded; monthly deductions are exchanged via structured Excel deduction sheets issued by DTU Finance, which the Accountant imports to bulk-credit member savings and loan settlements.
+Web-Only Deployment: Standalone native Android/iOS apps are excluded; the web interface is built responsively for desktop and mobile browsers.
+Accounting Scope: Full general-ledger enterprise accounting is excluded from the current release; dividend distribution is limited to proportional allocation of annual net surpluses to member shares.
+1.6 Significance of the Project
+For Cooperative Staff: Eliminates duplicate manual entry, reduces calculation errors, and simplifies monthly payroll deduction list preparation.
+For Cooperative Members: Provides 24/7 transparent access to savings and loan balances and accelerates loan approval decisions.
+For Committees and Auditors: Enforces written bylaws automatically and provides traceable digital audit logs.
+For the Project Team: Provides practical experience in analyzing, designing, building, and testing a real-world financial management system.
+1.7 Feasibility Study
+Technical Feasibility: Python, Django, PostgreSQL or MySQL, and standard web frontend technologies are mature, open-source, and well supported by the team's skills and DTU's existing office computers and campus network.
+Operational Feasibility: The system models DTU SACCO's established bylaws and staff workflows rather than disrupting them, ensuring smooth adoption with minimal training.
+Economic Feasibility: All development and deployment tools are open-source with zero licensing costs, while reducing recurring stationery and passbook printing expenses.
+Schedule Feasibility: Work is structured across two academic semesters—documentation in Project I and implementation/testing in Project II—matching departmental deadlines.
+1.8 Methodology
+1.8.1 Data collection methods
+Interviews: Conducted with DTU SACCO leadership to verify bylaws, interest/multiplier rules, and loan workflows.
+Direct Observation: Observed daily passbook posting, spreadsheet entry, and loan folder routing at the cooperative office.
+Document Review: Analyzed posted committee rosters, staff job descriptions, loan requirement notices, and anonymized sample forms.
+1.8.2 Software process model
+The project follows an Iterative and Incremental development model. Core modules (member registration and savings) are built and demonstrated first, followed by loans, guarantors, and reporting. Feedback from cooperative staff is incorporated after each iteration.
+1.8.3 Tools and techniques
+Object-Oriented Analysis and Design (OOAD) with UML diagrams (Use Case, Activity, Sequence, and Class diagrams) and Entity-Relationship (ER) modeling are used. Table 1.1 summarizes the planned development stack.
+Table 1.1: Tools and technologies used in the project
+[TABLE]
+Purpose | Tool / Technology
+Programming Language | Python
+Web Framework | Django
+Database | SQLite (development); PostgreSQL or MySQL (deployment)
+Frontend | HTML5, CSS3, Bootstrap, JavaScript
+Report Export | ReportLab (PDF), openpyxl (Excel)
+UML & ER Modeling | Draw.io, StarUML, dbdiagram.io
+Version Control & IDE | Git, GitHub, Visual Studio Code
+Testing & Documentation | Django Test Framework, Postman, Microsoft Word
+[/TABLE]
+1.8.4 Testing approach
+Unit tests will verify core financial calculations (10% deductions, 6× multiplier, interest, amortization, early settlement, dividend allocation, and penalties). Module, security/RBAC, and User Acceptance Testing (UAT) with cooperative staff will be documented in structured test case tables.
+1.10 Work Breakdown Structure and Schedule
+The project spans  asemesters: Industrial Project(Documentation) the following the department's milestone schedule shown.
+1.11 Risks and Mitigation
+Table 1.4 outlines the main project risks and planned mitigation strategies.
+Table 1.4: Project risks and mitigation measures.
+[TABLE]
+Risk | Mitigation Measure
+Limited access to cooperative staff or records | Schedule interviews early, use anonymized sample records, and confirm rules in writing.
+Evolving bylaw interpretations | Use iterative prototypes and validate each module with cooperative staff.
+Time constraints during implementation | Prioritize core savings, loan, and RBAC modules before the chatbot and SMS notification modules.
+Dependence on external services and file formats (SMS gateway, Excel deduction sheets) | Use a configurable SMS gateway interface and agree on a fixed Excel deduction-sheet template with DTU Finance.
+Loss of source code or documentation | Use Git/GitHub version control and maintain regular cloud/local backups.
+[/TABLE]
+CHAPTER 2: STUDY OF EXISTING SYSTEM
+2.1 Introduction
+This chapter analyzes the existing manual and spreadsheet-based operations of the Debre Tabor University Saving and Credit Cooperative (DTU SACCO) based on on-site interviews, observation, and official office records. It details current services, organizational governance, workflows, users, business rules, infrastructure, and systemic deficiencies, and justifies the proposed web-based solution.
+2.2 Existing System
+2.2.1 Services provided
+DTU SACCO provides four primary financial services to its 609 active university employee members:
+Member Registration: Enrolling permanent DTU academic and administrative staff into the cooperative.
+Compulsory and Voluntary Savings: Collecting mandatory 10% monthly salary deductions alongside optional voluntary deposits and bylaw-compliant withdrawals.
+Credit and Loan Disbursement: Extending member loans backed by accumulated savings and fellow member guarantors.
+Member Account Inquiries and Reporting: Issuing manual passbook updates and periodic financial reports to the General Assembly and regulators.
+2.2.2 Organizational structure
+Governed under Federal Cooperative Societies Proclamation No. 985/2016 , DTU SACCO's supreme authority is the General Assembly. Operational governance is delegated to five committees—Management, Loan, Control/Supervisory, Disciplinary, and Educational and Promotion Committees—supported by three full-time permanent employees (General Manager, Senior Accountant, and Junior Accountant/Cashier). Table 2.1 summarizes the official committee structure posted at the cooperative office.
+Table 2.1: DTU SACCO governance committees and leadership structure
+[TABLE]
+Committee / Body | Key Positions | Primary Governance Mandate
+General Assembly | All 609 Active Members | Supreme policy ratification, bylaw amendments, and annual audit approval
+Management Committee | Chairman, Vice Chairman, Secretary, Cashier / Accountant, Member | Executive policy execution, check co-signing, and operational oversight
+Loan Committee | Chairman and 2 Committee Members | Vetting loan applications, verifying eligibility/guarantors, and approving loans
+Control Committee | Chairman and 2 Committee Members | Internal compliance auditing, financial probity, and dispute monitoring
+[/TABLE]
+2.3 Workflow of Existing System
+Core cooperative operations rely on manual paper routing and dual ledger entry across four sequential workflows (illustrated in Figure 2.1 and Figure 2.2):
+1. On boarding: A permanent DTU employee submits a written form, DTU ID, and HR employment letter, signing consent for a 10% monthly salary deduction. The cashier issues a numbered paper passbook and adds a row to the master Excel sheet.
+2. Monthly Savings Posting: The General Manager submits a monthly deduction list to DTU Finance. After CBE bank transfer confirmation, the cashier updates the office spreadsheet; however, each member's physical passbook remains outdated until the member visits the office for hand-written stamping.
+3. Loan Application and Vetting: The applicant compiles a physical folder containing a prior-loan clearance note, guarantor commitment letter, marital/spousal consent proof, and application form. The General Manager manually checks the 6× multiplier before forwarding the dossier to the Loan Committee and Management Committee for physical review and signature.
+4. Check Disbursement and Repayment: Approved loans are paid strictly via Commercial Bank of Ethiopia (CBE) checks signed by three officials (Board Chairman, Vice Chairman, and Cashier/Accountant). Monthly principal and interest repayments are deducted via payroll and manually split in spreadsheets.
+Figure 2.1: Activity diagram of the existing savings workflow
+Figure 2.2: Activity diagram of the existing loan application and disbursement workflow
+2.4 Users of the Existing System
+Based on official job descriptions posted at the DTU SACCO office, system actors and their operational duties are:
+General Manager: Supervises daily cash flows and staff, liaises with banks, compiles monthly payroll deduction lists for DTU Finance, prepares audit records, and pre-screens loan files for the Loan Committee.
+Accountant: Enforces statutory financial compliance, prepares payment vouchers and journal entries, reconciles CBE bank statements, maintains member subsidiary ledgers, and compiles trial balances and financial statements.
+Cashier: Processes daily counter receipts/payments, hand-writes and stamps member passbooks, balances daily physical cash, and files paper vouchers.
+Committee Members (Loan, Management, Control): Review loan dossiers, co-sign disbursement checks, and audit financial records.
+Cooperative Members (609 Active DTU Employees): Contribute monthly savings, apply for loans, act as guarantors, and visit the office for passbook updates.
+2.5 Business Rule Identification
+Field interviews and posted Loan Committee notices established the following mandatory business rules
+BR1: Only permanent, salaried DTU employees can join.
+BR2: Save at least 10% of gross salary, deducted at source. It adjusts when salary changes and cannot go below 10%. Each deduction is split 70% regular savings and 30% share capital.
+BR3: Maximum loan is 6× voluntary savings and shares.
+BR4: Hard ceiling set in configuration (currently ETB 300,000).
+BR5: Repayment takes 12–60 monthly installments.
+BR6: Four required items: no active loan, signed guarantor letter, marital proof and spousal consent if married, and a completed form.
+BR7: No cash loans. Payment is by CBE check with 3 signatures (Chairman, Vice Chairman, Cashier/Accountant).
+BR8: At least 6 months of active membership before applying.
+BR9: The guarantor must be active and not already guaranteeing another loan.
+BR10: Applications are evaluated in strict FCFS order.
+BR11: Early repayment or closure carries no ongoing interest.
+BR12: A member's queue turn cannot be transferred, but can be postponed for 3 months to 1 year.
+BR13: Repayment is mandatory. The Loan Committee may grant a grace period for severe hardship. Unexcused default is recovered from the guarantor.
+BR14: On transfer, retirement, or death, the loan must be settled from savings or by direct payment. Any unsettled balance is recovered from the guarantor.
+2.6 Existing Infrastructure
+The DTU SACCO office is equipped with desktop computers, a printer, and access to the university's local area network (LAN) and broadband internet. However, current software usage is limited to standalone Microsoft Excel spreadsheets and word processors on local machines, supplemented by physical filing cabinets, printed forms, and hard-cover member passbooks. Because data resides locally without networked multi-user access or automated backups, records remain isolated from members and committees.
+2.7 Proposed System
+To resolve the bottlenecks of manual dual entry, slow paper loan routing, calculation errors, and weak access control, the proposed Web-Based Saving and Loan Management System centralizes all cooperative data in a relational database backed by a Django web application. Compared against upgrading Excel with VBA macros or purchasing costly commercial microfinance software, a custom web application fits DTU SACCO's exact bylaws at zero licensing cost, then describe the users, configurable financial parameters, and integration and automation modules of the proposed system.
+Table 2.2: Comparison of existing system, alternative options, and proposed system
+[TABLE]
+Evaluation Criteria | Existing Manual / Excel | Excel VBA Upgrade | Commercial MFI Software | Proposed Django Web System
+24/7 Member Web Access | No (Office only) | No (Local PC) | Yes (High cost) | Yes (Responsive web portal)
+DTU Bylaw Rules (6×, 300K, 10%) | Manual calculation | Fragile formulas | Requires costly customization | Built-in, configurable rule engine
+Multi-Stage Committee Workflow | Physical paper routing | Not supported | Generic workflows | Role-based digital approval queue
+CBE Tri-Signature Check Tracking | Manual logbook | Manual logbook | Not supported | Integrated voucher & check log
+Security & Audit Trail | Weak / No audit log | Password only | Strong | RBAC + tamper-evident audit log
+Licensing & Deployment Cost | Ongoing stationery cost | Low | High recurring license fees | Open-source (Zero license cost)
+[/TABLE]
+2.7.1 Proposed system users and access control
+The proposed system removes the redundant "Administrator" title. Its role-based access control (RBAC) strictly mirrors DTU SACCO's physical operational roles rather than abstract IT privileges:
+Manager: Performs management oversight, user registration approval, financial administration, and system governance.
+Accountant: Oversees payroll deduction lists, ledger collections, report generation, and account entries.
+Cashier: Executes payouts, disbursements, and physical/direct cash transactions.
+Loan Committee: Evaluates loan eligibility against cooperative business rules and grants approvals.
+Member: Accesses an individual dashboard through secure credentials to inspect share purchases, savings, loan status, and dividend shares.
+External System Boundary: DTU Finance is an external operational department, not an internal system user, and is therefore not modeled as a direct actor. It only issues the structured Excel deduction sheets that the Accountant imports.
+2.7.2 Configurable financial parameters
+Financial percentages and system limits are not hardcoded. An administrative configuration interface allows them to be adjusted dynamically, as summarized in Table 2.3.
+Table 2.3: Configurable financial parameters and limits
+[TABLE]
+Parameter | Prescribed Rate / Limit | Implementation Specification
+Credit (Loan) Interest | 10% annual / formula rate | Configurable rate used in monthly amortization and interest splits.
+Voluntary Savings Interest | 7% compounding / periodic | Configurable savings yield credited directly to member savings accounts.
+Loan Ceiling (Cap) | Dynamic setting (e.g., ETB 300,000) | Configurable maximum borrowing limit to adapt to future capital increases.
+Dividend Distribution | Annual profit-split logic | System algorithm allocating net surpluses proportionally to shares.
+[/TABLE]
+2.7.3 Integration and automation modules
+Excel Payroll Deduction Import: Direct bank core integration via INSA is out of scope. Instead, an interface enables Accountants to import structured Excel deduction sheets issued by DTU Finance to bulk-credit member savings and loan settlements.
+Interactive Guidance (Chatbot): An automated inquiry assistant explains borrowing conditions, required documents, and calculation formulas.
+SMS Notification Service: Automated SMS messages alert members after successful monthly savings deductions, loan disbursements, or balance deductions.
+CHAPTER 3: SOFTWARE REQUIREMENT SPECIFICATION
+3.1 Introduction
+This chapter defines the Software Requirements Specification (SRS) for the Web-Based Saving and Loan Management System (SLMS) for the Debre Tabor University Saving and Credit Cooperative (DTU SACCO). Building directly on the problem analysis in Chapter 1 and the existing workflows, governance structure, and business rules established in Chapter 2, this specification translates institutional needs into verifiable technical requirements. It covers general system constraints, external interfaces, functional requirements, use case models, behavioral and structural UML diagrams, and non-functional quality requirements to guide system design and implementation.
+3.2 General Constraints
+The design, development, and deployment of the Web-Based Saving and Loan Management System are governed by the following regulatory, organizational, and technical constraints:
+Regulatory and bylaw compliance: Enforce Proclamation No. 985/2016 and business rules BR1–BR14 (10% deduction, 6-month membership, 6× multiplier, ETB 300,000 ceiling, 12–60 month tenor, early settlement, CBE tri-signature check).
+Role alignment: Only five roles (Manager, Accountant, Cashier, Loan Committee, Member). There is no "Administrator" role.
+External boundaries: DTU Finance and CBE have no accounts. DTU Finance sends Excel sheets, and CBE check details are logged manually.
+Technology: Python, Django, and PostgreSQL/MySQL (SQLite in development). It must run on existing office computers and the LAN, with no licensing fees.
+Confidentiality and audit: Protect records with RBAC and record every financial, configuration, and approval action in a tamper-evident audit log.
+3.3 Specific Requirements
+3.3.1 External interface requirements
+3.3.1.1 User interfaces
+The system provides a responsive web-based graphical user interface built with HTML5, CSS3, Bootstrap, and JavaScript, accessible on desktop and mobile web browsers. Upon authentication, each role accesses a dedicated portal tailored to its responsibilities:
+Manager: Reviews and approves new member registrations, updates configurable financial parameters (loan interest rate, voluntary savings interest rate, loan ceiling, and dividend distribution settings), oversees system governance, and inspects audit logs.
+Accountant: Uploads and validates monthly Excel payroll deduction sheets issued by DTU Finance, maintains member savings and loan ledgers, computes annual dividend allocations, and generates exportable PDF and Excel reports.
+Cashier: Records voluntary counter deposits and withdrawals, processes approved loan disbursements by logging CBE check details and three authorized signatories, and issues transaction receipts.
+Loan Committee: Reviews queued loan applications in strict first-come, first-served (FCFS) order, inspects automated bylaw eligibility and guarantor solvency checks, and records formal approval or rejection decisions.
+Member: Views personal compulsory savings, voluntary savings, share capital, loan status, repayment schedules, queue position, and dividends; submits online loan applications; downloads digital account statements; and queries the interactive guidance chatbot.
+3.3.1.2 Hardware interfaces
+The system requires no specialized hardware and runs on standard institutional computing equipment: a host/application server (recommended multi-core processor, at least 8 GB RAM, and SSD storage) connected to DTU's LAN and internet, client desktop computers, laptops, or mobile devices with modern browsers, and standard office printers for printing PDF reports, payment vouchers, and statements.
+3.3.1.3 Software interfaces
+The system interfaces with SQLite (during local development) and PostgreSQL or MySQL (in deployment) through Django's Object-Relational Mapper (ORM), the openpyxl library for parsing DTU Finance .xlsx payroll deduction sheets and exporting Excel reports, the Report Lab library for generating formatted PDF documents, and an external HTTP/REST SMS gateway for automated member notifications.
+3.3.1.4 Communications interfaces
+All client-server communication runs over HTTP/HTTPS across the Debre Tabor University LAN and broadband internet, outbound SMS alerts communicate with the messaging provider over HTTPS/REST, and monthly payroll deduction exchange with DTU Finance occurs offline via structured .xlsx spreadsheet files.
+3.4 Functional Requirements
+The functional requirements below specify what the Web-Based Saving and Loan Management System must do across member management, savings and payroll posting, loan processing, governance configuration, reporting, and member guidance.
+FR1: Login and RBAC for the five roles.
+FR2: Member registration, with Manager approval before activation.
+FR3: Separate ledgers for compulsory savings (70/30 split), voluntary savings, shares, and withdrawals. Reject contributions below 10%, and allow a missed regular deposit to be paid the next month without penalty if the member has no active loan.
+FR4: Excel payroll import that validates IDs and amounts, rejects a duplicate month, and credits everything atomically.
+FR5: Voluntary-savings interest (default 7%), credited periodically.
+FR6: Online loan application with amount, tenor, guarantor ID, and spousal consent.
+FR7: Automatic checks for 6-month membership, no active loan, 6× limit, and ceiling.
+FR8: Guarantor validation, and locking of the guarantee until the loan is settled.
+FR9: FCFS queue with timestamps and sequence numbers, then committee approval or rejection, with postponement allowed.
+FR10: Cashier logs the CBE check number, date, amount, and three signatories.
+FR11: Repayment schedule, overdue penalties, early settlement, grace period, and guarantor recovery on unexcused default.
+FR12: Manager changes rates, ceiling, and dividend settings with no code change.
+FR13: Annual dividend in proportion to share capital, after General Assembly approval.
+FR14: PDF/Excel reports and an immutable audit log.
+FR15: Chatbot and SMS alerts.
+FR16: Clearance on member exit is withheld until the loan is settled.
+3.5 Use Case Design
+3.5.1 Actor identification
+Based on the operational boundary defined in Section 2.7.1, the system interacts with five internal human actors and one external secondary system actor:
+Manager: Oversees cooperative governance, approves or rejects member registrations, updates configurable financial parameters, and reviews system audit logs.
+Accountant: Imports monthly Excel payroll deduction sheets from DTU Finance, maintains ledgers, calculates annual dividends, and generates PDF/Excel reports.
+Cashier: Records voluntary counter deposits and withdrawals, processes approved loan payouts by logging CBE check details and three signatures, and issues receipts.
+Loan Committee: Reviews queued loan applications in strict first-come, first-served order, inspects eligibility and guarantor validations, and approves or rejects loans.
+Member: Views personal savings, shares, loan status, queue position, and dividends; submits loan requests; downloads statements; and uses the guidance chatbot.
+SMS Gateway (External System): External messaging service that receives automated triggers from the Django backend to deliver SMS alerts to members.
+3.5.2 Use case identification
+Table 3.2 maps the identified use cases to their primary actors and corresponding functional requirements.
+Table 3.2: Identified system use cases
+[TABLE]
+Use Case ID | Use Case Name | Primary Actor(s) | Related FR
+UC1 | Login | Manager,Accountant, Cashier, Loan Committee, Member | FR1
+UC2 | Register and Approve Member | Member (Applicant), Manager | FR2
+UC3 | Import Monthly Excel Payroll Deductions | Accountant | FR3, FR4, FR15
+UC4 | Record Voluntary Deposit and Withdrawal | Cashier | FR3, FR14
+UC5 | Apply for Loan | Member | FR6, FR7, FR8, FR9
+UC6 | Review and Approve/Reject Queued Loan | Loan Committee | FR8, FR9
+UC7 | Disburse Approved Loan via CBE Check | Cashier | FR10, FR14, FR15
+UC8 | Process Repayment and Early Loan Settlement | Accountant, Cashier, Member | FR11, FR15, FR16
+UC9 | Configure Financial Parameters | Manager | FR12, FR14
+UC10 | Calculate and Allocate Annual Dividends | Accountant, Manager | FR13, FR14
+UC11 | Generate Reports and View Audit Log | Manager, Accountant | FR14
+UC12 | Query Guidance Chatbot | Member | FR15
+UC13 | Send SMS Alert | SMS Gateway (External System) | FR15
+UC14 | Check Loan Eligibility | Member (included by UC5) | FR7
+UC15 | Validate Guarantor | Member (included by UC5) | FR8
+[/TABLE]
+Figure 3.1: Use case diagram of the Web-Based Saving and Loan Management System
+3.5.3 Use case description.
+Table 3.3: Use case description of Login (UC1)
+[TABLE]
+Use case name | Login
+Participating actor | Manager, Accountant, Cashier, Loan Committee, Member
+Entry condition | The user opens the login page.
+Pre-condition | The user has a registered and active account.
+Basic course of action | 1. The system displays the login form.2. The user enters a username and password.3. The system verifies the account and role.4. The system opens the page for that role.
+Alternative course of action | If the username or password is wrong, the system displays an error message and returns to step 2.
+Exit condition | The user logs out.
+Post condition | The user is logged in with role-based access.
+[/TABLE]
+Table 3.4: Use case description of Register and Approve Member (UC2)
+[TABLE]
+Use case name | Register and Approve Member
+Participating actor | Member (Applicant), Manager
+Entry condition | The applicant submits a membership registration.
+Pre-condition | The applicant is a permanent DTU employee.
+Basic course of action | 1. The applicant enters employee ID, department, gross salary and contact details.2. The system validates the entries.3. The Manager verifies employment.4. The Manager approves the registration.5. The system activates the member account.
+Alternative course of action | If data is invalid, the system asks for correction. If employment cannot be verified, the Manager rejects the registration.
+Exit condition | The Manager closes the registration form.
+Post condition | The member account is activated and logged in the audit trail.
+[/TABLE]
+Table 3.5: Use case description of Import Monthly Excel Payroll Deductions (UC3)
+[TABLE]
+Use case name | Import Monthly Excel Payroll Deductions
+Participating actor | Accountant
+Entry condition | The Accountant opens the payroll import page.
+Pre-condition | The Accountant is logged in, DTU Finance has issued the .xlsx sheet and the month is not yet imported.
+Basic course of action | 1. The Accountant selects the month and uploads the file.2. The system checks for a duplicate month.3. The system validates employee IDs and amounts.4. The system displays a summary preview.5. The Accountant confirms.6. The system posts all records atomically, logs the action and sends SMS alerts.
+Alternative course of action | If the month was already imported, the system rejects the upload. If any row is invalid, the system highlights it and aborts the batch.
+Exit condition | The system displays the import summary.
+Post condition | Savings and loan repayments are credited and duplicate import is prevented.
+[/TABLE]
+Table 3.6: Use case description of Record Voluntary Deposit and Withdrawal (UC4)
+[TABLE]
+Use case name | Record Voluntary Deposit and Withdrawal
+Participating actor | Cashier
+Entry condition | The Cashier opens the transaction form.
+Pre-condition | The Cashier is logged in and the member account is active.
+Basic course of action | 1. The Cashier searches for the member.2. The Cashier selects deposit or withdrawal and enters the amount.3. The system checks the bylaw rules.4. The system records the transaction and generates a digital receipt.
+Alternative course of action | If the withdrawal breaks a bylaw rule or the amount is invalid, the system displays an error and returns to step 2.
+Exit condition | The Cashier closes the form.
+Post condition | The saving balance is updated and an audit log entry is recorded.
+[/TABLE]
+Table 3.7: Use case description of Apply for Loan (UC5)
+[TABLE]
+Use case name | Apply for Loan
+Participating actor | Member
+Entry condition | The Member opens the loan application page.
+Pre-condition | The Member is logged in, has at least 6 months of membership and has no active loan.
+Basic course of action | 1. The system displays the maximum eligible amount (6× voluntary savings and shares, capped at ETB 300,000).2. The Member enters amount, tenor (12–60 months), guarantor ID and spousal consent.3. The system performs Check Loan Eligibility (UC14) and Validate Guarantor (UC15).4. The system assigns an FCFS queue number and timestamp.5. The system locks the guarantor and routes the request to the Loan Committee.
+Alternative course of action | If an eligibility or ceiling rule is violated, the system blocks submission and shows the rule. If the guarantor is ineligible, the Member must choose another.
+Exit condition | The system displays the queue position.
+Post condition | The application is saved and queued, and the guarantor is locked.
+[/TABLE]
+Table 3.8: Use case description of Disburse Approved Loan via CBE Check (UC7)
+[TABLE]
+Use case name | Disburse Approved Loan via CBE Check
+Participating actor | Cashier
+Entry condition | The Cashier opens the approved loan list.
+Pre-condition | The Cashier is logged in and the loan is approved.
+Basic course of action | 1. The Cashier selects the approved loan.2. The Cashier enters the CBE check number, date and amount.3. The Cashier records the three signatories.4. The system marks the loan as disbursed and creates the repayment schedule.5. The system performs Send SMS Alert (UC13).
+Alternative course of action | If check details or a signatory are missing, or the amount differs from the approved amount, the system rejects the entry.
+Exit condition | The system displays the disbursement record.
+Post condition | The loan is active and the check details are logged.
+[/TABLE]
+Table 3.9: Use case description of Process Repayment and Early Loan Settlement (UC8)
+[TABLE]
+Use case name | Process Repayment and Early Loan Settlement
+Participating actor | Accountant, Cashier, Member
+Entry condition | The user opens the member loan record.
+Pre-condition | The Member holds an active disbursed loan.
+Basic course of action | 1. The system calculates the monthly installment or early payoff balance without unearned interest (BR11).2. The staff member records the payment.3. The system reduces the principal balance.4. The system sends an SMS alert.
+Alternative course of action | If the loan is fully paid, the system closes it and releases the guarantor lock. If the amount is invalid, the system displays an error.
+Exit condition | The user closes the loan record.
+Post condition | The balance is reduced, or the loan is closed at zero.
+[/TABLE]
+Table 3.10: Use case description of Generate Reports and View Audit Log (UC11)
+[TABLE]
+Use case name | Generate Reports and View Audit Log
+Participating actor | Manager, Accountant
+Entry condition | The user opens the reports page.
+Pre-condition | The user is logged in with a permitted role.
+Basic course of action | 1. The user selects the report type.2. The user sets filters such as period or member.3. The system displays the report or audit log.4. The user exports it as PDF or Excel.
+Alternative course of action | If no records match, the system displays a "not found" message. If the role is not permitted, access is denied.
+Exit condition | The user closes the reports page.
+Post condition | The report or filtered audit trail is generated.
+[/TABLE]
+Table 3.11: Use case description of Query Guidance Chatbot (UC12)
+[TABLE]
+Use case name | Query Guidance Chatbot
+Participating actor | Member
+Entry condition | The Member opens the chatbot.
+Pre-condition | The Member is logged in.
+Basic course of action | 1. The Member types a question.2. The system identifies the topic.3. The system replies with guidance on rules, documents or procedures.
+Alternative course of action | If the question is not understood, the system suggests common topics or advises contacting the office.
+Exit condition | The Member closes the chatbot.
+Post condition | The Member receives guidance; no financial data is changed.
+[/TABLE]
+Table 3.12: Use case description of Send SMS Alert (UC13)
+[TABLE]
+Use case name | Send SMS Alert
+Participating actor | SMS Gateway (External System)
+Entry condition | A disbursement, payroll import or repayment is completed.
+Pre-condition | The member has a registered phone number.
+Basic course of action | 1. The system prepares the message.2. The system sends it to the SMS Gateway.3. The SMS Gateway delivers it to the member.4. The system records the delivery status.
+Alternative course of action | If the gateway is unavailable, the system logs the failure without cancelling the transaction.
+Exit condition | The status is recorded.
+Post condition | The member is notified or the failure is logged.
+[/TABLE]
+Table 3.13: Use case description of Validate Guarantor (UC15)
+[TABLE]
+Use case name | Validate Guarantor
+Participating actor | Member (included by UC5)
+Entry condition | The Member submits a guarantor ID.
+Pre-condition | The Member is logged in and applying for a loan.
+Basic course of action | 1. The system finds the guarantor record.2. The system checks the guarantor is an active member.3. The system checks the guarantor is not guaranteeing another loan.4. The system returns the result.
+Alternative course of action | If the guarantor is ineligible, the Member must choose another.
+Exit condition | The result is returned to Apply for Loan.
+Post condition | The guarantor is confirmed or rejected.
+[/TABLE]
+3.6 Sequence Diagram
+Sequence diagrams illustrate the time-ordered interactions among actors, Django views, business rule services, database models, and external services. Figure 3.2 depicts the sequence of operations for loan application and automated eligibility verification (UC5), and Figure 3.3 depicts the sequence for monthly Excel payroll deduction import (UC3).
+Figure 3.2: Sequence diagram for loan application and automated eligibility verification
+Figure 3.3: Sequence diagram for monthly Excel payroll deduction import
+3.7 Activity Diagram
+Activity diagrams model the conditional branching and end-to-end operational workflow of the proposed system, contrasting with the manual workflows shown in the proposed automated loan application, committee review, and CBE check disbursement workflow.
+Figure 3.4: Activity diagram of the proposed loan processing and CBE check disbursement workflow
+3.8 Class Diagram
+The domain class diagram defines the core persistent entities, attributes, operations, and associations implemented in Django ORM and the relational database, including User, Member, Saving Account, Saving Transaction, Loan Application, Guarantor, Check Disbursement, Repayment Schedule, System Configuration, and Audit Log. Figure 3.5 shows the domain class diagram of the Web-Based Saving and Loan Management System.
+Figure 3.5: Domain class diagram of the Web-Based Saving and Loan Management System
+3.9 Non-Functional Requirements
+The non-functional requirements below define the quality, security, reliability, performance, usability, and maintainability standards for the system:
+Security: Enforce role-based access control (RBAC) across all routes and views, store passwords using strong salted cryptography hashing, and protect sessions and forms against CSRF and XSS attacks.
+Reliability and Audit ability: Record every financial posting, loan decision, CBE check entry, and configuration update in an append-only audit log (recording user identity, timestamp, old value, and new value) and wrap payroll imports and disbursements in atomic database transactions.
+Performance: Ensure standard web pages and member balance queries load within 2 seconds on the DTU LAN, and complete batch Excel payroll import for all 609 active members within 15 seconds.
+Availability and Backup: Maintain high portal availability during university working hours and support scheduled daily database backups to prevent data loss.
+Usability: Provide a responsive Bootstrap interface and embedded guidance chatbot so cooperative staff and members can complete core tasks with minimal training.
+Maintainability: Store financial interest rates, loan ceilings, and dividend rules in configurable database settings rather than hard coded constants, and structure the Django codebase with modular app separation for future updates.
