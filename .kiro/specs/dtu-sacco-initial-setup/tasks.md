@@ -214,7 +214,7 @@ logic lives exclusively in `services.py` modules, never in views or models.
     - **Property 20: BR8 — Minimum Membership Duration Gate**
     - **Validates: Requirements 9.6**
 
-- [ ] 10. Write and run schema and data migrations
+- [x] 10. Write and run schema and data migrations
   - [x] 10.1 Generate and review `accounts/migrations/0001_initial.py` for the `User` table
     - Run `python manage.py makemigrations accounts`; verify field types, `unique=True` constraints, and `ordering`
     - _Requirements: 1.6, 2.1_
@@ -223,7 +223,7 @@ logic lives exclusively in `services.py` modules, never in views or models.
     - Run `python manage.py makemigrations core`; verify `DecimalField` precision, `JSONField`, indexes, and `UniqueConstraint`
     - _Requirements: 1.6, 3.1, 4.1, 5.1_
 
-  - [-] 10.3 Write `core/migrations/0002_seed_system_configuration.py` data migration
+  - [x] 10.3 Write `core/migrations/0002_seed_system_configuration.py` data migration
     - Insert four seed records: `loan_interest_rate=10.00`, `voluntary_savings_interest_rate=7.00`, `loan_ceiling=300000.00`, `dividend_distribution_enabled=True`
     - Implement both `seed_configs` and `reverse_seed` functions; use `get_or_create` for idempotency
     - _Requirements: 4.2_
@@ -232,33 +232,33 @@ logic lives exclusively in `services.py` modules, never in views or models.
     - Test: after migrations run, `get_config('loan_ceiling', cast=Decimal)` returns `Decimal('300000.00')`; all four keys are present
     - _Requirements: 4.2, 4.3_
 
-- [~] 11. Checkpoint — Verify migrations and core models
+- [x] 11. Checkpoint — Verify migrations and core models
   - Run `python manage.py migrate` and confirm it completes without errors; run `python manage.py test accounts core` to ensure all model and service tests pass. Ask the user if any issues arise.
 
-- [ ] 12. Set up URL namespaces, portal packages, and accounts URLs
+- [x] 12. Set up URL namespaces, portal packages, and accounts URLs
   - [x] 12.1 Create the `portals/` directory with sub-packages for each role: `portals/manager/`, `portals/accountant/`, `portals/cashier/`, `portals/loan_committee/`, `portals/member/`
     - Each sub-package contains `__init__.py` and a `urls.py` stub with `app_name` set
     - _Requirements: 6.5_
 
-  - [-] 12.2 Wire all URL namespaces into `dtu_sacco/urls.py`
+  - [x] 12.2 Wire all URL namespaces into `dtu_sacco/urls.py`
     - Include `accounts.urls` (namespace `accounts`), all five portal namespaces, and a root redirect to `accounts:login`
     - _Requirements: 6.5_
 
-  - [ ] 12.3 Implement `accounts/urls.py` with login and logout URL patterns
+  - [x] 12.3 Implement `accounts/urls.py` with login and logout URL patterns
     - Use Django's built-in `LoginView` and `LogoutView`, wired to `accounts/login.html` template
     - _Requirements: 6.1, 6.3_
 
-- [ ] 13. Implement base templates and security-required HTML
-  - [~] 13.1 Create `templates/base.html` with Bootstrap 5 CDN, `{% csrf_token %}` macro block, and block structure
+- [x] 13. Implement base templates and security-required HTML
+  - [x] 13.1 Create `templates/base.html` with Bootstrap 5 CDN, `{% csrf_token %}` macro block, and block structure
     - _Requirements: 7.1_
 
-  - [~] 13.2 Create `templates/403.html` for `PermissionDenied` responses
+  - [x] 13.2 Create `templates/403.html` for `PermissionDenied` responses
     - _Requirements: 6.4_
 
-  - [~] 13.3 Create `templates/accounts/login.html` extending `base.html` with CSRF-protected login form
+  - [x] 13.3 Create `templates/accounts/login.html` extending `base.html` with CSRF-protected login form
     - _Requirements: 7.1, 7.4_
 
-  - [~] 13.4 Create stub portal dashboard templates for each role under `templates/portals/<role>/dashboard.html`
+  - [x] 13.4 Create stub portal dashboard templates for each role under `templates/portals/<role>/dashboard.html`
     - Minimal HTML extending `base.html`; apply appropriate `RoleRequiredMixin` in each portal view
     - _Requirements: 6.5_
 
@@ -279,7 +279,7 @@ logic lives exclusively in `services.py` modules, never in views or models.
     - **Property 17: Invalid Monetary Values Are Rejected**
     - **Validates: Requirements 8.4**
 
-- [~] 15. Final checkpoint — Run full test suite
+- [x] 15. Final checkpoint — Run full test suite
   - Run `python manage.py test` from the project root with `coverage run manage.py test && coverage report -m`. Ensure all property tests use `@settings(max_examples=100)` and include the feature tag comment. Ask the user if any test failures arise.
 
 ---

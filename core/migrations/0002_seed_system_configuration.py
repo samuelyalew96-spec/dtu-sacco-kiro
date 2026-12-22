@@ -1,15 +1,8 @@
 """
-core/migrations/0002_seed_system_configuration.py
---------------------------------------------------
 Data migration: seeds the four required SystemConfiguration records.
-Uses get_or_create for idempotency so re-running the migration is safe.
-
-The updated_by FK is set to the first staff User if one exists.
-In a fresh deployment, run this after creating the first Manager user via
-  python manage.py createsuperuser
-If no staff user exists yet, the migration writes the records without an
-updated_by value by temporarily making the field nullable — the application
-code will enforce the FK constraint at runtime.
+Uses get_or_create for idempotency so re-running is safe.
+The updated_by FK is set to the first staff User if one exists; if none
+exists yet the migration skips gracefully and seeds on a later migrate run.
 """
 from django.db import migrations
 
@@ -42,13 +35,10 @@ def seed_configs(apps, schema_editor):
     SystemConfiguration = apps.get_model('core', 'SystemConfiguration')
     User = apps.get_model('accounts', 'User')
 
-    # Find the first staff user to use as updated_by.
-    # If no staff user exists yet, skip seeding — a management command or
-    # post-deployment step must run this after the first superuser is created.
     system_user = User.objects.filter(is_staff=True).first()
     if system_user is None:
         # Cannot seed without a valid updated_by FK — skip gracefully.
-        # Run `python manage.py migrate` again after creating a superuser.
+        # Re-run migrate after creating the first superuser.
         return
 
     for cfg in SEED_CONFIGS:

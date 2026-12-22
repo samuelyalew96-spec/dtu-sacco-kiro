@@ -383,6 +383,11 @@
         "executionId": "91589c02-1aca-4491-b89a-64db75a270c8",
         "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
         "timestamp": 1797934207464
+      },
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797937770768
       }
     ],
     "11. Checkpoint — Verify migrations and core models": [
@@ -395,6 +400,16 @@
         "executionId": "91589c02-1aca-4491-b89a-64db75a270c8",
         "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
         "timestamp": 1797933774690
+      },
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797937782768
+      },
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797938156909
       }
     ],
     "12.1 Create the `portals/` directory with sub-packages for each role: `portals/manager/`, `portals/accountant/`, `portals/cashier/`, `portals/loan_committee/`, `portals/member/`": [
@@ -434,6 +449,11 @@
         "executionId": "91589c02-1aca-4491-b89a-64db75a270c8",
         "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
         "timestamp": 1797934211398
+      },
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797937774722
       }
     ],
     "12.3 Implement `accounts/urls.py` with login and logout URL patterns": [
@@ -451,6 +471,16 @@
         "executionId": "91589c02-1aca-4491-b89a-64db75a270c8",
         "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
         "timestamp": 1797934215598
+      },
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797937694662
+      },
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797937778160
       }
     ],
     "13.1 Create `templates/base.html` with Bootstrap 5 CDN, `{% csrf_token %}` macro block, and block structure": [
@@ -463,6 +493,16 @@
         "executionId": "91589c02-1aca-4491-b89a-64db75a270c8",
         "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
         "timestamp": 1797933776174
+      },
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797937785993
+      },
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797938159996
       }
     ],
     "13.2 Create `templates/403.html` for `PermissionDenied` responses": [
@@ -475,6 +515,16 @@
         "executionId": "91589c02-1aca-4491-b89a-64db75a270c8",
         "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
         "timestamp": 1797933776620
+      },
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797937789458
+      },
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797938163772
       }
     ],
     "13.3 Create `templates/accounts/login.html` extending `base.html` with CSRF-protected login form": [
@@ -487,6 +537,16 @@
         "executionId": "91589c02-1aca-4491-b89a-64db75a270c8",
         "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
         "timestamp": 1797933776997
+      },
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797937792808
+      },
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797938166703
       }
     ],
     "13.4 Create stub portal dashboard templates for each role under `templates/portals/<role>/dashboard.html`": [
@@ -499,6 +559,16 @@
         "executionId": "91589c02-1aca-4491-b89a-64db75a270c8",
         "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
         "timestamp": 1797933777397
+      },
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797938097691
+      },
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797938169682
       }
     ],
     "15. Final checkpoint — Run full test suite": [
@@ -511,6 +581,16 @@
         "executionId": "91589c02-1aca-4491-b89a-64db75a270c8",
         "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
         "timestamp": 1797933777807
+      },
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797938172989
+      },
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797938199945
       }
     ],
     "1. Scaffold Django project and all eight apps": [
@@ -574,6 +654,27 @@
         "executionId": "91589c02-1aca-4491-b89a-64db75a270c8",
         "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
         "timestamp": 1797934189607
+      }
+    ],
+    "10. Write and run schema and data migrations": [
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797937771075
+      }
+    ],
+    "12. Set up URL namespaces, portal packages, and accounts URLs": [
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797937778362
+      }
+    ],
+    "13. Implement base templates and security-required HTML": [
+      {
+        "executionId": "009db6e2-f0bc-4394-9243-973caabd0a05",
+        "chatSessionId": "sess_f720bfcb-7e64-4572-9f1b-449bbdf728e7",
+        "timestamp": 1797938169845
       }
     ]
   }

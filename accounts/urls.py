@@ -1,7 +1,5 @@
 """
-accounts/urls.py
-----------------
-Authentication URL patterns: login, logout, and role-based portal router.
+Authentication URL patterns: login and logout.
 """
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
