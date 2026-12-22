@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Loan Queue — Loan Committee Portal{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link" href="{% url 'committee:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link active" href="{% url 'committee:queue' %}">Queue</a></li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">FCFS Loan Queue</h4>
+    <span class="badge bg-secondary">ceiling {{ ceiling }} ETB</span>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr><th>Sequence</th><th>Submitted</th><th>Member</th><th>Guarantor</th>
+                    <th class="text-end">Amount (ETB)</th><th>Tenor</th><th>Status</th>
+                    <th class="text-end">Action</th></tr>
+            </thead>
+            <tbody>
+                {% for app in applications %}
+                <tr class="{% if app.pk == head_pk %}table-warning{% endif %}">
+                    <td><code>#{{ app.queue_sequence }}</code></td>
+                    <td><small>{{ app.submitted_at|date:"Y-m-d H:i" }}</small></td>
+                    <td>{{ app.member.full_name }} <small class="text-muted">({{ app.member.employee_id }})</small></td>
+                    <td>{% if app.guarantor %}{{ app.guarantor.full_name }}{% else %}—{% endif %}</td>
+                    <td class="text-end">{{ app.requested_amount }}</td>
+                    <td>{{ app.tenor_months }} mo</td>
+                    <td>
+                        <span class="badge {% if app.status == 'QUEUED' %}bg-info{% else %}bg-secondary{% endif %}">
+                            {{ app.get_status_display }}
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary"
+                           href="{% url 'committee:app_detail' app.pk %}">
+                            {% if app.pk == head_pk %}Decide now{% else %}Review{% endif %}
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-muted text-center py-4">No queued or postponed applications.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<p class="text-muted small mt-2">
+    Applications are decided strictly in sequence order; only the highlighted head
+    application is actionable (BR10).
+</p>
+{% endblock %}

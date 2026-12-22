@@ -120,5 +120,5 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 # Authentication URLs
 # ---------------------------------------------------------------------------
 LOGIN_URL = '/accounts/login/'
-LOGIN_REDIRECT_URL = '/'
+LOGIN_REDIRECT_URL = '/accounts/portal/'
 LOGOUT_REDIRECT_URL = '/accounts/login/'

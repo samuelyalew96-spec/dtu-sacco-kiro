@@ -1,10 +1,109 @@
 {% extends "base.html" %}
+
 {% block title %}Manager Portal — DTU SACCO{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link" href="{% url 'manager:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'manager:pending_members' %}">Registrations</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'manager:system_config' %}">Configuration</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'manager:audit_log' %}">Audit Log</a></li>
+{% endblock %}
+
 {% block content %}
-<div class="card shadow-sm">
-    <div class="card-body">
-        <h4>Manager Portal</h4>
-        <p class="text-muted">Dashboard stub — functionality arrives in later phases.</p>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">Manager Dashboard</h4>
+    <span class="badge bg-primary">Governance overview</span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Pending Registrations</h6>
+                <p class="display-6 mb-0">{{ pending_members_count }}</p>
+                <a href="{% url 'manager:pending_members' %}" class="stretched-link small">Review</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Active Members</h6>
+                <p class="display-6 mb-0 text-success">{{ active_members_count }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Exited Members</h6>
+                <p class="display-6 mb-0 text-secondary">{{ exited_members_count }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Total Members</h6>
+                <p class="display-6 mb-0">{{ total_members_count }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Configurable Financial Parameters</div>
+            <div class="card-body">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr><th>Parameter</th><th>Value</th><th>Updated</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for cfg in configurations %}
+                        <tr>
+                            <td>{{ cfg.key }}</td>
+                            <td><code>{{ cfg.value }}</code></td>
+                            <td><small>{{ cfg.updated_at|date:"Y-m-d H:i" }}</small></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3" class="text-muted">No configuration records.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer bg-white">
+                <a href="{% url 'manager:system_config' %}" class="btn btn-sm btn-outline-primary">Manage configuration</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Latest Audit Entries</div>
+            <div class="card-body">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr><th>Time</th><th>Action</th><th>Model</th><th>User</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in recent_audit_entries %}
+                        <tr>
+                            <td><small>{{ entry.timestamp|date:"Y-m-d H:i" }}</small></td>
+                            <td><code>{{ entry.action }}</code></td>
+                            <td>{{ entry.model_name }}</td>
+                            <td>{{ entry.user|default:"system" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-muted">No audit entries yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer bg-white">
+                <a href="{% url 'manager:audit_log' %}" class="btn btn-sm btn-outline-primary">View full audit log</a>
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}

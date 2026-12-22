@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Repayment Schedule — Member Portal{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link" href="{% url 'member:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'member:loan_apply' %}">Apply for Loan</a></li>
+<li class="nav-item"><a class="nav-link active" href="{% url 'member:schedule' %}">Repayments</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'member:statements' %}">Statements</a></li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">Repayment Schedule</h4>
+    {% if loan %}
+    <span class="badge bg-success">Loan #{{ loan.queue_sequence }} — {{ loan.requested_amount }} ETB</span>
+    {% endif %}
+</div>
+
+{% if loan %}
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Outstanding Principal</h6>
+                <p class="display-6 mb-0">{{ payoff }}</p>
+                <small class="text-muted">ETB — early settlement charges principal only (BR11)</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Installments</h6>
+                <p class="display-6 mb-0">{{ schedule_rows|length }}</p>
+                <small class="text-muted">monthly rows over {{ loan.tenor_months }} months</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body table-responsive">
+        <table class="table table-sm table-hover align-middle">
+            <thead>
+                <tr><th>#</th><th>Due date</th><th class="text-end">Installment (ETB)</th>
+                           <th class="text-end">Principal (ETB)</th>
+                           <th class="text-end">Interest (ETB)</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                {% for row in schedule_rows %}
+                <tr class="{% if row.paid %}table-secondary{% endif %}">
+                    <td>{{ row.installment_no }}</td>
+                    <td>{{ row.due_date|date:"Y-m-d" }}</td>
+                    <td class="text-end">{{ row.amount_due }}</td>
+                    <td class="text-end">{{ row.principal_component }}</td>
+                    <td class="text-end">{{ row.interest_component }}</td>
+                    <td>
+                        {% if row.paid %}<span class="badge bg-success">Paid</span>
+                        {% else %}<span class="badge bg-warning text-dark">Due</span>{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card shadow-sm">
+    <div class="card-body">
+        <p class="text-muted mb-0">
+            You have no disbursed loan, so there is no repayment schedule to show yet.
+        </p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

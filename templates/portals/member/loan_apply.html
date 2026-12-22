@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Loan Application — Member Portal{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link" href="{% url 'member:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link active" href="{% url 'member:loan_apply' %}">Apply for Loan</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'member:schedule' %}">Repayments</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'member:statements' %}">Statements</a></li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white fw-bold">Your eligibility snapshot</div>
+            <div class="card-body">
+                <div class="row text-center g-2">
+                    <div class="col-md-4"><small class="text-muted d-block">Maximum eligible loan</small>
+                        <strong>{{ max_eligible|default:"not available" }}</strong></div>
+                    <div class="col-md-4"><small class="text-muted d-block">Months of membership</small>
+                        <strong>{{ months_active }}</strong> (BR8 needs ≥ 6)</div>
+                    <div class="col-md-4"><small class="text-muted d-block">Existing application/loan</small>
+                        <strong>{% if has_active_application %}Yes — blocked{% else %}None{% endif %}</strong></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold">Apply for a Loan</div>
+            <div class="card-body">
+                {% if has_active_application %}
+                <div class="alert alert-warning mb-0">
+                    You already have an active loan or pending application, so a new
+                    application cannot be submitted (BR6). Check your dashboard for status.
+                </div>
+                {% else %}
+                <p class="text-muted small">
+                    Requests above your maximum eligible amount, tenors outside 12–60 months,
+                    or ineligible guarantors are refused automatically at submission.
+                </p>
+                <form method="post" action="{% url 'member:loan_apply' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label" for="id_amount">Amount requested (ETB)</label>
+                        <input type="text" inputmode="decimal" class="form-control"
+                               id="id_amount" name="amount" placeholder="e.g. 50000.00" required>
+                        <small class="text-muted">Maximum eligible: {{ max_eligible|default:"—" }} ETB</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="id_tenor">Tenor (12–60 monthly installments)</label>
+                        <input type="number" class="form-control" id="id_tenor" name="tenor_months"
+                               min="12" max="60" value="12" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="id_guarantor">Guarantor employee ID</label>
+                        <input type="text" class="form-control" id="id_guarantor"
+                               name="guarantor_employee_id" placeholder="e.g. DTU-0002" required>
+                        <small class="text-muted">
+                            The guarantor must be an ACTIVE member not already guaranteeing
+                            another loan (BR9).
+                        </small>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="id_consent"
+                               name="spousal_consent"
+                               {% if not married %}checked disabled{% endif %}>
+                        <label class="form-check-label" for="id_consent">
+                            {% if married %}
+                                I confirm spousal consent for this application (required for
+                                married members — BR6).
+                            {% else %}
+                                Spousal consent not required (single status on record).
+                            {% endif %}
+                        </label>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">Submit application to the FCFS queue</button>
+                    </div>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -15,5 +15,6 @@ urlpatterns = [
     path('cashier/',    include('portals.cashier.urls',       namespace='cashier')),
     path('committee/',  include('portals.loan_committee.urls', namespace='committee')),
     path('member/',     include('portals.member.urls',        namespace='member')),
-    path('', RedirectView.as_view(pattern_name='accounts:login', permanent=False)),
+    # Root → role portal router (logged-in users land on their own dashboard)
+    path('', RedirectView.as_view(pattern_name='accounts:portal', permanent=False)),
 ]

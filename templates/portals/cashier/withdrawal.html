@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Voluntary Withdrawal — Cashier Portal{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:deposit' %}">Deposit</a></li>
+<li class="nav-item"><a class="nav-link active" href="{% url 'cashier:withdrawal' %}">Withdrawal</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:disburse_list' %}">Disburse</a></li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h4 class="card-title mb-3">Record Voluntary Withdrawal</h4>
+                <form method="get" action="{% url 'cashier:withdrawal' %}" class="mb-3">
+                    <div class="input-group">
+                        <input type="text" class="form-control" name="employee_id"
+                               placeholder="Load member by employee ID" value="{{ employee_id }}">
+                        <button type="submit" class="btn btn-outline-secondary">Check balance</button>
+                    </div>
+                </form>
+                {% if balance is not None %}
+                <div class="alert alert-info">
+                    Available voluntary balance: <strong>{{ balance }} ETB</strong>
+                </div>
+                {% endif %}
+                <form method="post" action="{% url 'cashier:withdrawal' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label" for="id_employee">Member employee ID</label>
+                        <input type="text" class="form-control" id="id_employee" name="employee_id"
+                               placeholder="e.g. DTU-0001" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="id_amount">Withdrawal amount (ETB)</label>
+                        <input type="text" inputmode="decimal" class="form-control"
+                               id="id_amount" name="amount" placeholder="e.g. 500.00" required>
+                        <small class="text-muted">Withdrawals above the voluntary balance are refused.</small>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-danger">Post withdrawal &amp; issue receipt</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

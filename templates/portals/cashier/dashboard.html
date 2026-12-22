@@ -1,10 +1,71 @@
 {% extends "base.html" %}
+
 {% block title %}Cashier Portal — DTU SACCO{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link active" href="{% url 'cashier:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:deposit' %}">Deposit</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:withdrawal' %}">Withdrawal</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:disburse_list' %}">Disburse</a></li>
+{% endblock %}
+
 {% block content %}
-<div class="card shadow-sm">
-    <div class="card-body">
-        <h4>Cashier Portal</h4>
-        <p class="text-muted">Dashboard stub — functionality arrives in later phases.</p>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">Cashier Dashboard</h4>
+    <span class="badge bg-primary">Counter operations</span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Today's Voluntary Deposits</h6>
+                <p class="display-6 mb-0 text-success">{{ today_deposits }}</p>
+                <small class="text-muted">ETB</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Today's Withdrawals</h6>
+                <p class="display-6 mb-0 text-danger">{{ today_withdrawals }}</p>
+                <small class="text-muted">ETB</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Approved — Awaiting Cheque</h6>
+                <p class="display-6 mb-0">{{ approved_undisbursed }}</p>
+                <small class="text-muted">loans ready for CBE cheque</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Counter Transactions</div>
+            <div class="card-body">
+                <a href="{% url 'cashier:deposit' %}" class="btn btn-success w-100 mb-2">Record voluntary deposit</a>
+                <a href="{% url 'cashier:withdrawal' %}" class="btn btn-outline-danger w-100">Record voluntary withdrawal</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Loan Disbursement</div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">
+                    Payment is by CBE cheque only, signed by exactly three officials (BR7).
+                    Disbursement generates the member's repayment schedule.
+                </p>
+                <a href="{% url 'cashier:disburse_list' %}" class="btn btn-primary w-100">Open approved loans</a>
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}

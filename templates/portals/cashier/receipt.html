@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Receipt — Cashier Portal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card shadow-sm border-3">
+            <div class="card-header bg-white fw-bold">
+                DTU SACCO — Official Receipt
+                <span class="float-end small text-muted">{{ request.user.username }}</span>
+            </div>
+            <div class="card-body">
+                {% if txn %}
+                <h6 class="text-muted">Savings transaction receipt</h6>
+                <table class="table table-sm mb-3">
+                    <tr><th scope="row" class="w-25">Member</th><td>{{ member.full_name }} ({{ member.employee_id }})</td></tr>
+                    <tr><th scope="row">Transaction type</th><td>{{ txn.get_txn_type_display }}</td></tr>
+                    <tr><th scope="row">Category</th><td>{{ txn.get_balance_category_display }}</td></tr>
+                    <tr><th scope="row">Amount</th><td><strong>{{ txn.amount }} ETB</strong></td></tr>
+                    <tr><th scope="row">Timestamp</th><td>{{ txn.timestamp|date:"Y-m-d H:i" }}</td></tr>
+                    <tr><th scope="row">Reference</th><td>{{ txn.reference }}</td></tr>
+                    <tr><th scope="row">Voluntary balance</th><td>{{ account.voluntary_balance }} ETB</td></tr>
+                </table>
+                {% elif cheque %}
+                <h6 class="text-muted">CBE cheque disbursement receipt</h6>
+                <table class="table table-sm mb-3">
+                    <tr><th scope="row" class="w-25">Member</th><td>{{ member.full_name }} ({{ member.employee_id }})</td></tr>
+                    <tr><th scope="row">Cheque number</th><td><code>{{ cheque.cheque_number }}</code></td></tr>
+                    <tr><th scope="row">Cheque date</th><td>{{ cheque.cheque_date|date:"Y-m-d" }}</td></tr>
+                    <tr><th scope="row">Amount</th><td><strong>{{ cheque.amount }} ETB</strong></td></tr>
+                    <tr><th scope="row">Signatory 1</th><td>{{ cheque.chairman }} (Board Chairman)</td></tr>
+                    <tr><th scope="row">Signatory 2</th><td>{{ cheque.vice_chairman }} (Vice Chairman)</td></tr>
+                    <tr><th scope="row">Signatory 3</th><td>{{ cheque.cashier_or_accountant }} (Cashier/Accountant)</td></tr>
+                </table>
+                {% else %}
+                <p class="text-muted">Unknown receipt type.</p>
+                {% endif %}
+                <div class="d-print-none d-flex gap-2">
+                    <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Print receipt</button>
+                    <a class="btn btn-outline-primary" href="{% url 'cashier:dashboard' %}">Back to dashboard</a>
+                </div>
+            </div>
+            <div class="card-footer bg-white text-muted small">
+                Debre Tabor University Saving and Credit Cooperative — thank you.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

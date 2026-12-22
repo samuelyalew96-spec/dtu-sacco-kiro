@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Voluntary Deposit — Cashier Portal{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link active" href="{% url 'cashier:deposit' %}">Deposit</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:withdrawal' %}">Withdrawal</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:disburse_list' %}">Disburse</a></li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h4 class="card-title mb-3">Record Voluntary Deposit</h4>
+                <form method="post" action="{% url 'cashier:deposit' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label" for="id_employee">Member employee ID</label>
+                        <input type="text" class="form-control" id="id_employee" name="employee_id"
+                               placeholder="e.g. DTU-0001" value="{{ employee_id }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="id_amount">Deposit amount (ETB)</label>
+                        <input type="text" inputmode="decimal" class="form-control"
+                               id="id_amount" name="amount" placeholder="e.g. 1500.00" required>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-success">Post deposit &amp; issue receipt</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

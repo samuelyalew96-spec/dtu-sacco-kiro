@@ -1,10 +1,73 @@
 {% extends "base.html" %}
+
 {% block title %}Loan Committee Portal — DTU SACCO{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link active" href="{% url 'committee:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'committee:queue' %}">Queue</a></li>
+{% endblock %}
+
 {% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">Loan Committee Dashboard</h4>
+    <span class="badge bg-primary">FCFS — BR10</span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Queued</h6>
+                <p class="display-6 mb-0">{{ queued_count }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Approved</h6>
+                <p class="display-6 mb-0 text-success">{{ approved_count }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Rejected</h6>
+                <p class="display-6 mb-0 text-danger">{{ rejected_count }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Disbursed</h6>
+                <p class="display-6 mb-0">{{ disbursed_count }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="card shadow-sm">
+    <div class="card-header bg-white fw-bold">Next in queue (head of FCFS)</div>
     <div class="card-body">
-        <h4>Loan Committee Portal</h4>
-        <p class="text-muted">Dashboard stub — functionality arrives in later phases.</p>
+        {% if head %}
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <strong>#{{ head.queue_sequence }}</strong> — {{ head.member.full_name }}
+                ({{ head.member.employee_id }}) requesting
+                <strong>{{ head.requested_amount }} ETB</strong> over
+                {{ head.tenor_months }} months.
+            </div>
+            <div class="col-md-4 text-end">
+                <a class="btn btn-primary" href="{% url 'committee:app_detail' head.pk %}">
+                    Review application
+                </a>
+            </div>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">The queue is empty.</p>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

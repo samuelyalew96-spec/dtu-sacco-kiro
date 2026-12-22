@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Approved Loans — Cashier Portal{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:deposit' %}">Deposit</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:withdrawal' %}">Withdrawal</a></li>
+<li class="nav-item"><a class="nav-link active" href="{% url 'cashier:disburse_list' %}">Disburse</a></li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">Approved Loans Awaiting CBE Cheque</h4>
+    <span class="badge bg-warning text-dark">BR7 — cheque only</span>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr><th>Queue #</th><th>Member</th><th>Guarantor</th>
+                    <th class="text-end">Amount (ETB)</th><th>Tenor</th><th class="text-end">Action</th></tr>
+            </thead>
+            <tbody>
+                {% for app in applications %}
+                <tr>
+                    <td><code>#{{ app.queue_sequence }}</code></td>
+                    <td>{{ app.member.full_name }} <small class="text-muted">({{ app.member.employee_id }})</small></td>
+                    <td>{% if app.guarantor %}{{ app.guarantor.full_name }}{% else %}—{% endif %}</td>
+                    <td class="text-end">{{ app.requested_amount }}</td>
+                    <td>{{ app.tenor_months }} months</td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-primary"
+                           href="{% url 'cashier:disburse_form' app.pk %}">Record cheque</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-muted text-center py-4">
+                    No approved loans are waiting for disbursement.
+                </td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

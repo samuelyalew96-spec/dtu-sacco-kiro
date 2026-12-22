@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Member Ledger — Accountant Portal{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link" href="{% url 'accountant:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'accountant:payroll_import' %}">Payroll Import</a></li>
+<li class="nav-item"><a class="nav-link active" href="{% url 'accountant:member_ledger' %}">Ledgers</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'accountant:reports' %}">Reports</a></li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">Member Savings Ledger</h4>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <form method="get" action="{% url 'accountant:member_ledger' %}" class="row g-2">
+            <div class="col-md-6">
+                <input type="text" class="form-control" name="employee_id"
+                       placeholder="Employee ID, e.g. DTU-0001" value="{{ employee_id }}">
+            </div>
+            <div class="col-md-3 d-grid">
+                <button type="submit" class="btn btn-primary">Load member</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if member %}
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-white fw-bold">
+        {{ member.full_name }} — {{ member.employee_id }}
+        <span class="float-end">
+            <a class="btn btn-sm btn-outline-success" href="{% url 'accountant:export_excel' member.pk %}">Excel</a>
+            <a class="btn btn-sm btn-outline-danger" href="{% url 'accountant:export_pdf' member.pk %}">PDF</a>
+        </span>
+    </div>
+    <div class="card-body">
+        <div class="row text-center g-2 mb-3">
+            <div class="col-md-4"><div class="border rounded p-2">
+                <small class="text-muted d-block">Compulsory</small>
+                <strong>{{ account.compulsory_balance }} ETB</strong></div></div>
+            <div class="col-md-4"><div class="border rounded p-2">
+                <small class="text-muted d-block">Voluntary</small>
+                <strong>{{ account.voluntary_balance }} ETB</strong></div></div>
+            <div class="col-md-4"><div class="border rounded p-2">
+                <small class="text-muted d-block">Share capital</small>
+                <strong>{{ account.share_capital_balance }} ETB</strong></div></div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead><tr><th>Timestamp</th><th>Type</th><th>Category</th>
+                           <th class="text-end">Amount (ETB)</th><th>Reference</th><th>Period</th></tr></thead>
+                <tbody>
+                    {% for txn in transactions %}
+                    <tr>
+                        <td><small>{{ txn.timestamp|date:"Y-m-d H:i" }}</small></td>
+                        <td>{{ txn.get_txn_type_display }}</td>
+                        <td>{{ txn.get_balance_category_display }}</td>
+                        <td class="text-end">{{ txn.amount }}</td>
+                        <td><small>{{ txn.reference }}</small></td>
+                        <td>{{ txn.period_month|default:"—" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-muted text-center py-4">No transactions recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

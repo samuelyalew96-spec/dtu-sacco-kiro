@@ -66,3 +66,119 @@ def audit_write(
         new_value=new_value,
         ip_address=ip_address,
     )
+
+
+# ---------------------------------------------------------------------------
+# Manager portal services (member approval + system configuration)
+# ---------------------------------------------------------------------------
+
+def approve_member_registration(member, user, ip_address=None):
+    """
+    Activate a pending member registration (Manager action).
+
+    BR1 is enforced by Member.clean()/save(): activation is rejected with a
+    ValidationError when is_permanent_employee is False.
+
+    Returns the refreshed Member instance.
+    """
+    from django.core.exceptions import ValidationError
+
+    from core.models import AuditLog, Member
+
+    if member.status == Member.Status.ACTIVE:
+        raise ValidationError('This member is already active.')
+
+    old_status = member.status
+    member.status = Member.Status.ACTIVE
+    try:
+        # Member.save() runs full_clean(), which enforces BR1.
+        member.save()
+    except ValidationError:
+        # Restore in-memory state before surfacing the rejection.
+        member.status = old_status
+        raise
+
+    # The post_save signal records MEMBER_STATUS_CHANGED; this entry captures
+    # the Manager decision explicitly (Requirement 3.7 / 5.3).
+    audit_write(
+        user=user,
+        action='MEMBER_REGISTRATION_APPROVED',
+        model_name='Member',
+        object_id=str(member.pk),
+        old_value={'status': old_status},
+        new_value={'status': Member.Status.ACTIVE, 'employee_id': member.employee_id},
+        ip_address=ip_address,
+    )
+    member.refresh_from_db()
+    return member
+
+
+def reject_member_registration(member, user, reason='', ip_address=None):
+    """
+    Reject a pending member registration (Manager action) with a reason.
+
+    Sets the member's status to EXITED and records the decision in the audit
+    log. Returns the refreshed Member instance.
+    """
+    from django.core.exceptions import ValidationError
+
+    from core.models import Member
+
+    if member.status == Member.Status.ACTIVE:
+        raise ValidationError('An active member cannot be rejected; exit them instead.')
+
+    old_status = member.status
+    member.status = Member.Status.EXITED
+    member.save()
+
+    audit_write(
+        user=user,
+        action='MEMBER_REGISTRATION_REJECTED',
+        model_name='Member',
+        object_id=str(member.pk),
+        old_value={'status': old_status},
+        new_value={'status': Member.Status.EXITED, 'reason': reason},
+        ip_address=ip_address,
+    )
+    member.refresh_from_db()
+    return member
+
+
+def update_system_configuration(key, value, user, ip_address=None):
+    """
+    Update one SystemConfiguration value (Manager-only action).
+
+    The model's clean() validates numeric bounds (loan_ceiling > 0, interest
+    rates within [0, 100]); invalid values raise ValidationError and leave the
+    stored record unchanged. Every accepted change is audited by the model's
+    post_save signal; this function adds a decision entry naming the actor.
+    """
+    from django.core.exceptions import ValidationError
+
+    from core.models import SystemConfiguration
+
+    try:
+        cfg = SystemConfiguration.objects.get(key=key)
+    except SystemConfiguration.DoesNotExist:
+        raise ValidationError(f'Unknown configuration key: {key}')
+
+    old_value = cfg.value
+    cfg.value = value
+    cfg.updated_by = user
+    try:
+        # SystemConfiguration.save() runs full_clean() (bounds validation).
+        cfg.save()
+    except ValidationError:
+        cfg.refresh_from_db()
+        raise
+
+    audit_write(
+        user=user,
+        action='SYSTEM_CONFIGURATION_APPLIED',
+        model_name='SystemConfiguration',
+        object_id=str(cfg.pk),
+        old_value={'key': key, 'value': old_value},
+        new_value={'key': key, 'value': value},
+        ip_address=ip_address,
+    )
+    return cfg

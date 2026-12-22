@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}System Configuration — Manager Portal{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link" href="{% url 'manager:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'manager:pending_members' %}">Registrations</a></li>
+<li class="nav-item"><a class="nav-link active" href="{% url 'manager:system_config' %}">Configuration</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'manager:audit_log' %}">Audit Log</a></li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">System Configuration</h4>
+    <span class="badge bg-primary">Manager only</span>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <p class="text-muted">
+                    These parameters drive all financial calculations. They are never
+                    hard-coded in the application; every change is validated and recorded
+                    in the audit log.
+                </p>
+                <form method="post" action="{% url 'manager:system_config' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label" for="id_loan_interest_rate">
+                            Loan Interest Rate (annual %, 0–100)
+                        </label>
+                        <div class="input-group">
+                            <input type="text" inputmode="decimal" class="form-control"
+                                   id="id_loan_interest_rate" name="loan_interest_rate"
+                                   value="{{ values.loan_interest_rate }}">
+                            <span class="input-group-text">% per year</span>
+                        </div>
+                        <small class="text-muted">{{ objects.loan_interest_rate.description|default:"" }}</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="id_voluntary_savings_interest_rate">
+                            Voluntary Savings Interest Rate (annual %, 0–100)
+                        </label>
+                        <div class="input-group">
+                            <input type="text" inputmode="decimal" class="form-control"
+                                   id="id_voluntary_savings_interest_rate"
+                                   name="voluntary_savings_interest_rate"
+                                   value="{{ values.voluntary_savings_interest_rate }}">
+                            <span class="input-group-text">% per year</span>
+                        </div>
+                        <small class="text-muted">{{ objects.voluntary_savings_interest_rate.description|default:"" }}</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="id_loan_ceiling">
+                            Loan Ceiling (ETB, maximum single loan)
+                        </label>
+                        <div class="input-group">
+                            <input type="text" inputmode="decimal" class="form-control"
+                                   id="id_loan_ceiling" name="loan_ceiling"
+                                   value="{{ values.loan_ceiling }}">
+                            <span class="input-group-text">ETB</span>
+                        </div>
+                        <small class="text-muted">{{ objects.loan_ceiling.description|default:"" }}</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="id_dividend_distribution_enabled">
+                            Dividend Distribution Enabled
+                        </label>
+                        <select class="form-select" id="id_dividend_distribution_enabled"
+                                name="dividend_distribution_enabled">
+                            <option value="True" {% if values.dividend_distribution_enabled == 'True' %}selected{% endif %}>Enabled</option>
+                            <option value="False" {% if values.dividend_distribution_enabled == 'False' %}selected{% endif %}>Disabled</option>
+                        </select>
+                        <small class="text-muted">Gates the annual dividend allocation workflow.</small>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">Save Configuration</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

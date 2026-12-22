@@ -1,10 +1,106 @@
 {% extends "base.html" %}
+
 {% block title %}Accountant Portal — DTU SACCO{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link active" href="{% url 'accountant:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'accountant:payroll_import' %}">Payroll Import</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'accountant:member_ledger' %}">Ledgers</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'accountant:reports' %}">Reports</a></li>
+{% endblock %}
+
 {% block content %}
-<div class="card shadow-sm">
-    <div class="card-body">
-        <h4>Accountant Portal</h4>
-        <p class="text-muted">Dashboard stub — functionality arrives in later phases.</p>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">Accountant Dashboard</h4>
+    <span class="badge bg-primary">Bookkeeping overview</span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Compulsory Savings</h6>
+                <p class="display-6 mb-0">{{ totals.compulsory }}</p>
+                <small class="text-muted">ETB across all members</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Voluntary Savings</h6>
+                <p class="display-6 mb-0">{{ totals.voluntary }}</p>
+                <small class="text-muted">ETB across all members</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Share Capital</h6>
+                <p class="display-6 mb-0">{{ totals.share }}</p>
+                <small class="text-muted">ETB across all members</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Disbursed Loans</h6>
+                <p class="display-6 mb-0">{{ disbursed_loans }}</p>
+                <small class="text-muted">{{ active_members }} active members</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Active Members</div>
+            <div class="card-body table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>Employee ID</th><th>Name</th><th>Ledger</th><th>Exports</th></tr></thead>
+                    <tbody>
+                        {% for m in members %}
+                        <tr>
+                            <td><code>{{ m.employee_id }}</code></td>
+                            <td>{{ m.full_name }}</td>
+                            <td>
+                                <a class="btn btn-sm btn-outline-secondary"
+                                   href="{% url 'accountant:member_ledger' %}?employee_id={{ m.employee_id }}">Open</a>
+                            </td>
+                            <td class="text-nowrap">
+                                <a class="btn btn-sm btn-outline-success"
+                                   href="{% url 'accountant:export_excel' m.pk %}">Excel</a>
+                                <a class="btn btn-sm btn-outline-danger"
+                                   href="{% url 'accountant:export_pdf' m.pk %}">PDF</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-muted text-center py-4">No active members yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Monthly Payroll Cycle</div>
+            <div class="card-body">
+                <p class="text-muted small">
+                    Import the DTU Finance deduction sheet for the month. Duplicate months and
+                    invalid rows are rejected before anything is posted; the batch is atomic.
+                </p>
+                <a href="{% url 'accountant:payroll_import' %}" class="btn btn-primary w-100 mb-2">
+                    Import payroll sheet
+                </a>
+                <a href="{% url 'accountant:reports' %}" class="btn btn-outline-primary w-100">
+                    Reports &amp; dividend allocation
+                </a>
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Reports — Accountant Portal{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link" href="{% url 'accountant:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'accountant:payroll_import' %}">Payroll Import</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'accountant:member_ledger' %}">Ledgers</a></li>
+<li class="nav-item"><a class="nav-link active" href="{% url 'accountant:reports' %}">Reports</a></li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">Reports &amp; Dividends</h4>
+    <span class="badge bg-secondary">openpyxl · ReportLab</span>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Per-Member Statement Exports</div>
+            <div class="card-body table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>Employee ID</th><th>Member</th><th class="text-end">Exports</th></tr></thead>
+                    <tbody>
+                        {% for m in members %}
+                        <tr>
+                            <td><code>{{ m.employee_id }}</code></td>
+                            <td>{{ m.full_name }}</td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-outline-success"
+                                   href="{% url 'accountant:export_excel' m.pk %}">Excel</a>
+                                <a class="btn btn-sm btn-outline-danger"
+                                   href="{% url 'accountant:export_pdf' m.pk %}">PDF</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3" class="text-muted text-center py-4">No active members yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Annual Dividend Allocation</div>
+            <div class="card-body">
+                <p class="text-muted small">
+                    Allocation is proportional to each member's share capital and is gated by
+                    the <code>dividend_distribution_enabled</code> configuration parameter.
+                </p>
+                <form method="post" action="{% url 'accountant:dividends' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label" for="id_surplus">Net surplus for the year (ETB)</label>
+                        <input type="text" inputmode="decimal" class="form-control"
+                               id="id_surplus" name="net_surplus" placeholder="e.g. 250000.00" required>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">Allocate dividends</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

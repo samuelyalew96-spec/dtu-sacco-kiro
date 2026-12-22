@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Audit Log — Manager Portal{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link" href="{% url 'manager:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'manager:pending_members' %}">Registrations</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'manager:system_config' %}">Configuration</a></li>
+<li class="nav-item"><a class="nav-link active" href="{% url 'manager:audit_log' %}">Audit Log</a></li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">Audit Log</h4>
+    <span class="badge bg-secondary">Append-only · newest first</span>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <form method="get" action="{% url 'manager:audit_log' %}" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small" for="f_action">Action</label>
+                <select class="form-select form-select-sm" id="f_action" name="action">
+                    <option value="">— any —</option>
+                    {% for a in actions %}
+                    <option value="{{ a }}" {% if filters.action == a %}selected{% endif %}>{{ a }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small" for="f_model">Model</label>
+                <input type="text" class="form-control form-control-sm" id="f_model"
+                       name="model_name" value="{{ filters.model_name }}"
+                       placeholder="e.g. Member">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small" for="f_from">From</label>
+                <input type="date" class="form-control form-control-sm" id="f_from"
+                       name="date_from" value="{{ filters.date_from }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small" for="f_to">To</label>
+                <input type="date" class="form-control form-control-sm" id="f_to"
+                       name="date_to" value="{{ filters.date_to }}">
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body table-responsive">
+        <table class="table table-sm table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Model</th>
+                    <th>Object</th>
+                    <th>Old Value</th>
+                    <th>New Value</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in entries %}
+                <tr>
+                    <td><small>{{ entry.timestamp|date:"Y-m-d H:i:s" }}</small></td>
+                    <td>{{ entry.user|default:"system" }}</td>
+                    <td><code>{{ entry.action }}</code></td>
+                    <td>{{ entry.model_name }}</td>
+                    <td>{{ entry.object_id }}</td>
+                    <td><small>{{ entry.old_value|default:"—" }}</small></td>
+                    <td><small>{{ entry.new_value|default:"—" }}</small></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-muted text-center py-4">No audit entries match the filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if is_paginated %}
+<nav aria-label="Audit log pagination" class="mt-3">
+    <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}&action={{ filters.action }}&model_name={{ filters.model_name }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}">Previous</a>
+        </li>
+        {% endif %}
+        <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}&action={{ filters.action }}&model_name={{ filters.model_name }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}">Next</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

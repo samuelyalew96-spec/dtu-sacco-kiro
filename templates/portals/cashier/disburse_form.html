@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Record Cheque — Cashier Portal{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:deposit' %}">Deposit</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:withdrawal' %}">Withdrawal</a></li>
+<li class="nav-item"><a class="nav-link active" href="{% url 'cashier:disburse_list' %}">Disburse</a></li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white fw-bold">Loan to disburse — queue #{{ application.queue_sequence }}</div>
+            <div class="card-body">
+                <div class="row text-center g-2">
+                    <div class="col-md-4"><small class="text-muted d-block">Member</small>
+                        <strong>{{ application.member.full_name }}</strong></div>
+                    <div class="col-md-4"><small class="text-muted d-block">Approved amount</small>
+                        <strong>{{ application.requested_amount }} ETB</strong></div>
+                    <div class="col-md-4"><small class="text-muted d-block">Tenor</small>
+                        <strong>{{ application.tenor_months }} months</strong></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <p class="text-muted small">
+                    The cheque amount must equal the approved amount, and all three officials
+                    must sign. The repayment schedule is generated automatically on submission.
+                </p>
+                <form method="post" action="{% url 'cashier:disburse_form' application.pk %}">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="id_cheque_number">CBE cheque number</label>
+                            <input type="text" class="form-control" id="id_cheque_number"
+                                   name="cheque_number" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="id_cheque_date">Cheque date</label>
+                            <input type="date" class="form-control" id="id_cheque_date"
+                                   name="cheque_date" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="id_chairman">Board Chairman (signatory)</label>
+                            <input type="text" class="form-control" id="id_chairman"
+                                   name="chairman" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="id_vice">Vice Chairman (signatory)</label>
+                            <input type="text" class="form-control" id="id_vice"
+                                   name="vice_chairman" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="id_cashier_acc">Cashier/Accountant (signatory)</label>
+                            <input type="text" class="form-control" id="id_cashier_acc"
+                                   name="cashier_or_accountant" required>
+                        </div>
+                    </div>
+                    <div class="d-grid mt-3">
+                        <button type="submit" class="btn btn-primary">
+                            Disburse {{ application.requested_amount }} ETB by cheque
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,12 +1,17 @@
 """
-Authentication URL patterns: login and logout.
+accounts/urls.py
+----------------
+Authentication and role-routing URL patterns.
 """
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
 
+from . import views
+
 app_name = 'accounts'
 
 urlpatterns = [
+    path('portal/', views.RoleRedirectView.as_view(), name='portal'),
     path(
         'login/',
         LoginView.as_view(template_name='accounts/login.html'),

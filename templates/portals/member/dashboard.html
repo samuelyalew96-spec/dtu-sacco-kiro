@@ -1,10 +1,111 @@
 {% extends "base.html" %}
+
 {% block title %}Member Portal — DTU SACCO{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link active" href="{% url 'member:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'member:loan_apply' %}">Apply for Loan</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'member:schedule' %}">Repayments</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'member:statements' %}">Statements</a></li>
+{% endblock %}
+
 {% block content %}
-<div class="card shadow-sm">
-    <div class="card-body">
-        <h4>Member Portal</h4>
-        <p class="text-muted">Dashboard stub — functionality arrives in later phases.</p>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">Welcome, {{ member.full_name }}</h4>
+    <span class="badge bg-primary">{{ member.employee_id }}</span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Compulsory Savings</h6>
+                <p class="display-6 mb-0">{{ account.compulsory_balance }}</p>
+                <small class="text-muted">ETB</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Voluntary Savings</h6>
+                <p class="display-6 mb-0">{{ account.voluntary_balance }}</p>
+                <small class="text-muted">ETB</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Share Capital</h6>
+                <p class="display-6 mb-0">{{ account.share_capital_balance }}</p>
+                <small class="text-muted">ETB</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Max Eligible Loan</h6>
+                <p class="display-6 mb-0">{{ max_eligible|default:"—" }}</p>
+                <small class="text-muted">ETB (BR3/BR4)</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Loan Status</div>
+            <div class="card-body">
+                {% if application %}
+                <table class="table table-sm mb-0">
+                    <tr><th scope="row" class="w-40">Queue number</th><td>#{{ application.queue_sequence }}</td></tr>
+                    <tr><th scope="row">Status</th><td>{{ application.get_status_display }}</td></tr>
+                    {% if queue_position %}
+                    <tr><th scope="row">FCFS position</th><td>{{ queue_position }} pending ahead</td></tr>
+                    {% endif %}
+                    <tr><th scope="row">Requested</th>
+                        <td>{{ application.requested_amount }} ETB over {{ application.tenor_months }} months</td></tr>
+                    <tr><th scope="row">Guarantor</th>
+                        <td>{% if application.guarantor %}{{ application.guarantor.full_name }}{% else %}—{% endif %}</td></tr>
+                    {% if next_installment %}
+                    <tr><th scope="row">Next installment</th>
+                        <td>{{ next_installment.amount_due }} ETB due {{ next_installment.due_date|date:"Y-m-d" }}</td></tr>
+                    {% endif %}
+                    {% if payoff %}
+                    <tr><th scope="row">Early settlement (principal only)</th>
+                        <td><strong>{{ payoff }} ETB</strong></td></tr>
+                    {% endif %}
+                </table>
+                <a href="{% url 'member:schedule' %}" class="btn btn-outline-primary btn-sm mt-3">
+                    View repayment schedule
+                </a>
+                {% else %}
+                <p class="text-muted mb-3">You have no active loan or pending application.</p>
+                <a href="{% url 'member:loan_apply' %}" class="btn btn-primary">Apply for a loan</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Membership</div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr><th scope="row" class="w-40">Employee ID</th><td>{{ member.employee_id }}</td></tr>
+                    <tr><th scope="row">Department</th><td>{{ member.department }}</td></tr>
+                    <tr><th scope="row">Job title</th><td>{{ member.job_title }}</td></tr>
+                    <tr><th scope="row">Gross salary</th><td>{{ member.gross_salary }} ETB</td></tr>
+                    <tr><th scope="row">Months of membership</th><td>{{ member.months_active }}</td></tr>
+                    <tr><th scope="row">Status</th><td>{{ member.get_status_display }}</td></tr>
+                </table>
+                <a href="{% url 'member:statements' %}" class="btn btn-outline-secondary btn-sm mt-3">
+                    Download statements
+                </a>
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}

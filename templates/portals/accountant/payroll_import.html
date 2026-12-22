@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Payroll Import — Accountant Portal{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link" href="{% url 'accountant:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link active" href="{% url 'accountant:payroll_import' %}">Payroll Import</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'accountant:member_ledger' %}">Ledgers</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'accountant:reports' %}">Reports</a></li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">Import Payroll Deduction Sheet</h4>
+    <span class="badge bg-warning text-dark">DTU Finance .xlsx</span>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <p class="text-muted small">
+                    The sheet must carry a header row followed by
+                    <code>employee_id</code>, <code>gross_amount</code> columns.
+                    Posting applies the 10 % compulsory floor and the 70/30 split (BR2).
+                </p>
+                <form method="post" enctype="multipart/form-data"
+                      action="{% url 'accountant:payroll_import' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label" for="id_month">Payroll month</label>
+                        <input type="month" class="form-control" id="id_month" name="month"
+                               value="{{ month }}" required>
+                        <small class="text-muted">Duplicate months are rejected in full.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="id_file">Deduction sheet (.xlsx)</label>
+                        <input type="file" class="form-control" id="id_file" name="payroll_file"
+                               accept=".xlsx" required>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">Validate &amp; Post</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {% if summary %}
+        <div class="card shadow-sm mt-3 border-success">
+            <div class="card-header bg-success text-white fw-bold">Import summary — {{ month }}</div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li>Rows imported: <strong>{{ summary.rows }}</strong></li>
+                    <li>Compulsory savings credited: <strong>{{ summary.compulsory_total }} ETB</strong></li>
+                    <li>Share capital credited: <strong>{{ summary.share_total }} ETB</strong></li>
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
