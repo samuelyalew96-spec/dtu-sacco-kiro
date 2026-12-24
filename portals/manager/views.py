@@ -18,6 +18,7 @@ from accounts.models import Role
 from core.models import AuditLog, Member, SystemConfiguration
 from core.services import (
     approve_member_registration,
+    process_member_exit,
     reject_member_registration,
     update_system_configuration,
 )
@@ -186,3 +187,28 @@ class AuditLogListView(RoleRequiredMixin, ListView):
             AuditLog.objects.order_by().values_list('action', flat=True).distinct()
         )
         return context
+
+
+class ExitClearanceView(RoleRequiredMixin, TemplateView):
+    allowed_roles = [Role.MANAGER]
+    template_name = 'portals/manager/exit_clearance.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['members'] = Member.objects.filter(
+            status__in=[Member.Status.ACTIVE, Member.Status.INACTIVE]
+        ).order_by('employee_id')
+        return context
+
+    def post(self, request):
+        member = get_object_or_404(Member, pk=request.POST.get('member_pk'))
+        try:
+            process_member_exit(
+                member,
+                request.POST.get('reason', ''),
+                request.user,
+            )
+            messages.success(request, f'{member.full_name} completed exit clearance.')
+        except ValidationError as exc:
+            messages.error(request, f'Exit clearance refused: {"; ".join(exc.messages)}')
+        return redirect('manager:exit_clearance')

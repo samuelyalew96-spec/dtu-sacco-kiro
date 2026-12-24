@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Member Registration — DTU SACCO{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h4 class="card-title mb-2">Prospective Member Registration</h4>
+                <p class="text-muted">
+                    Submit your details for Manager verification. Membership remains inactive
+                    until approved.
+                </p>
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                {% endif %}
+                <form method="post" action="{% url 'accounts:register' %}">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        {% for field in form %}
+                        <div class="col-md-6">
+                            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% for error in field.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <button class="btn btn-primary w-100 mt-4" type="submit">Submit registration</button>
+                </form>
+                <p class="text-center mt-3 mb-0">
+                    Already registered? <a href="{% url 'accounts:login' %}">Sign in</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

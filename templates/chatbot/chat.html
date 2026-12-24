@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Member Guidance — DTU SACCO{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link" href="{% url 'member:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'member:loan_apply' %}">Apply for Loan</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'member:schedule' %}">Repayments</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'member:statements' %}">Statements</a></li>
+<li class="nav-item"><a class="nav-link active" href="{% url 'chatbot:home' %}">Guidance</a></li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold">DTU SACCO Guidance</div>
+            <div class="card-body">
+                <p class="text-muted">
+                    Ask about compulsory savings, loan eligibility, guarantors, queue rules,
+                    or early settlement.
+                </p>
+                <form method="post" action="{% url 'chatbot:home' %}">
+                    {% csrf_token %}
+                    <label class="form-label" for="id_question">Your question</label>
+                    <div class="input-group">
+                        <input class="form-control" id="id_question" name="question"
+                               value="{{ question }}" required>
+                        <button class="btn btn-primary" type="submit">Ask</button>
+                    </div>
+                </form>
+                {% if answer %}
+                <div class="alert alert-info mt-4 mb-0" role="status">{{ answer }}</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

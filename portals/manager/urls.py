@@ -16,4 +16,5 @@ urlpatterns = [
     path('members/<int:pk>/reject/', views.RejectMemberView.as_view(), name='reject_member'),
     path('config/', views.SystemConfigView.as_view(), name='system_config'),
     path('audit/', views.AuditLogListView.as_view(), name='audit_log'),
+    path('exit-clearance/', views.ExitClearanceView.as_view(), name='exit_clearance'),
 ]

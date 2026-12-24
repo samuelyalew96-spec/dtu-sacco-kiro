@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Disbursed Loans — Loan Committee{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link" href="{% url 'committee:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'committee:queue' %}">Queue</a></li>
+<li class="nav-item"><a class="nav-link active" href="{% url 'committee:disbursed' %}">Disbursed Loans</a></li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">Disbursed Loan Management</h4>
+    <form method="post" action="{% url 'committee:overdue' %}">
+        {% csrf_token %}
+        <button class="btn btn-warning" type="submit">Apply overdue penalties / re-queue</button>
+    </form>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Loan</th><th>Member</th><th>Guarantor</th><th>Outstanding</th>
+                    <th>Grace through</th><th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in applications %}
+                <tr>
+                    <td>#{{ item.loan.queue_sequence }}</td>
+                    <td>{{ item.loan.member.full_name }} <small class="text-muted">({{ item.loan.member.employee_id }})</small></td>
+                    <td>{% if item.loan.guarantor %}{{ item.loan.guarantor.full_name }}{% else %}—{% endif %}</td>
+                    <td>{{ item.outstanding }} ETB</td>
+                    <td>{{ item.loan.grace_period_until|date:"Y-m-d"|default:"—" }}</td>
+                    <td>
+                        <form method="post" action="{% url 'committee:grace' item.loan.pk %}" class="d-flex gap-2 mb-2">
+                            {% csrf_token %}
+                            <input class="form-control form-control-sm" type="date" name="until_date" required
+                                   aria-label="Grace period end date for loan {{ item.loan.queue_sequence }}">
+                            <button class="btn btn-sm btn-outline-primary" type="submit">Grant grace</button>
+                        </form>
+                        <form method="post" action="{% url 'committee:default' item.loan.pk %}"
+                              onsubmit="return confirm('Mark loan #{{ item.loan.queue_sequence }} as an unexcused default and record guarantor liability?');">
+                            {% csrf_token %}
+                            <button class="btn btn-sm btn-outline-danger" type="submit">Mark unexcused default</button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-muted text-center py-4">No disbursed loans.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

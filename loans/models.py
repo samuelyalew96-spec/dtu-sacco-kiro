@@ -56,6 +56,7 @@ class LoanApplication(models.Model):
         related_name='loan_decisions',
     )
     postponed_until = models.DateField(null=True, blank=True)
+    grace_period_until = models.DateField(null=True, blank=True)
 
     class Meta:
         ordering = ['queue_sequence']
@@ -121,6 +122,10 @@ class RepaymentSchedule(models.Model):
     principal_component = models.DecimalField(max_digits=15, decimal_places=2)
     interest_component = models.DecimalField(max_digits=15, decimal_places=2)
     paid = models.BooleanField(default=False)
+    paid_date = models.DateField(null=True, blank=True)
+    penalty_amount = models.DecimalField(
+        max_digits=15, decimal_places=2, default=Decimal('0.00'),
+    )
 
     class Meta:
         ordering = ['installment_no']

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Exit Clearance — Manager{% endblock %}
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link" href="{% url 'manager:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'manager:pending_members' %}">Registrations</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'manager:system_config' %}">Configuration</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'manager:audit_log' %}">Audit Log</a></li>
+<li class="nav-item"><a class="nav-link active" href="{% url 'manager:exit_clearance' %}">Exit Clearance</a></li>
+{% endblock %}
+{% block content %}
+<div class="card shadow-sm">
+  <div class="card-header bg-white fw-bold">Member Exit / Clearance</div>
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label" for="member_pk">Member</label>
+        <select class="form-select" id="member_pk" name="member_pk" required>
+          {% for member in members %}
+          <option value="{{ member.pk }}">{{ member.employee_id }} — {{ member.full_name }} ({{ member.status }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="reason">Exit reason</label>
+        <textarea class="form-control" id="reason" name="reason" required></textarea>
+      </div>
+      <button class="btn btn-danger" type="submit">Process exit clearance</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -12,4 +12,6 @@ urlpatterns = [
     path('reports/excel/<int:member_pk>/', views.ExcelExportView.as_view(), name='export_excel'),
     path('reports/pdf/<int:member_pk>/', views.PdfExportView.as_view(), name='export_pdf'),
     path('dividends/', views.DividendAllocateView.as_view(), name='dividends'),
+    path('reports/credit-voluntary-interest/', views.VoluntaryInterestCreditView.as_view(),
+         name='credit_voluntary_interest'),
 ]

@@ -10,6 +10,7 @@ urlpatterns = [
     path('withdrawal/', views.WithdrawalView.as_view(), name='withdrawal'),
     path('disburse/', views.DisburseListView.as_view(), name='disburse_list'),
     path('disburse/<int:pk>/', views.DisburseFormView.as_view(), name='disburse_form'),
+    path('repayments/', views.RepaymentView.as_view(), name='repayments'),
     path('receipt/<str:receipt_type>/<int:pk>/', views.ReceiptView.as_view(), name='receipt'),
     # Convenience aliases used by the views after successful postings.
     path('receipt/txn/<int:pk>/', views.ReceiptView.as_view(),

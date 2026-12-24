@@ -87,6 +87,8 @@ def record_voluntary_deposit(member, amount, user):
         object_id=str(txn.pk), old_value=None,
         new_value={'member': member.employee_id, 'category': 'VOLUNTARY', 'amount': str(_q(amount))},
     )
+    from notifications.services import send_sms_alert
+    send_sms_alert(member, 'SAVINGS_DEPOSIT', f'Your voluntary savings deposit of {amount} ETB was posted.')
     return txn
 
 
@@ -118,6 +120,8 @@ def record_voluntary_withdrawal(member, amount, user):
         object_id=str(txn.pk), old_value=None,
         new_value={'member': member.employee_id, 'category': 'VOLUNTARY', 'amount': str(_q(amount))},
     )
+    from notifications.services import send_sms_alert
+    send_sms_alert(member, 'SAVINGS_WITHDRAWAL', f'Your voluntary savings withdrawal of {amount} ETB was posted.')
     return txn
 
 
@@ -164,7 +168,7 @@ def apply_payroll_deduction(member, gross_amount, month: str, user):
     txn = _post(
         account, SavingsTransaction.TxnType.PAYROLL_DEDUCTION,
         SavingsTransaction.Category.COMPULSORY,
-        deduction, f'Payroll deduction {month} for {member.employee_id}', user,
+        compulsory_part, f'Payroll deduction {month} for {member.employee_id}', user,
         period_month=month,
     )
     _post(
@@ -182,6 +186,8 @@ def apply_payroll_deduction(member, gross_amount, month: str, user):
             'compulsory_part': str(compulsory_part), 'share_part': str(share_part),
         },
     )
+    from notifications.services import send_sms_alert
+    send_sms_alert(member, 'PAYROLL_DEDUCTION', f'Payroll deduction of {deduction} ETB was posted for {month}.')
     return txn
 
 
@@ -197,23 +203,36 @@ def import_payroll_sheet(workbook, month: str, user):
     from core.models import Member
     from savings.models import SavingsTransaction
 
+    from core.models import Member
+    from loans.models import LoanApplication
+    from loans.services import record_installment_payment
+    from notifications.services import send_sms_alert
+
     sheet = workbook.active
+    header = [str(v).strip().lower() if v is not None else '' for v in next(sheet.iter_rows(min_row=1, max_row=1, values_only=True))]
+    loan_repayment_index = None
+    for index, name in enumerate(header):
+        if name in ('loan_repayment', 'loan repayment', 'loan_deduction'):
+            loan_repayment_index = index
+            break
+
     rows = []
     for row in sheet.iter_rows(min_row=2, values_only=True):
         if row is None or all(cell in (None, '') for cell in row):
             continue
         employee_id = str(row[0]).strip() if row[0] is not None else ''
         amount_raw = row[1]
+        loan_repayment = row[loan_repayment_index] if loan_repayment_index is not None and loan_repayment_index < len(row) else None
         if not employee_id:
             raise ValidationError('Payroll sheet contains a row with an empty employee ID.')
-        rows.append((employee_id, amount_raw))
+        rows.append((employee_id, amount_raw, loan_repayment))
 
     if not rows:
         raise ValidationError('The payroll sheet contains no data rows.')
 
     resolved = []
     seen_ids = set()
-    for employee_id, amount_raw in rows:
+    for employee_id, amount_raw, loan_repayment in rows:
         if employee_id in seen_ids:
             raise ValidationError(f'Duplicate member row in sheet: {employee_id}.')
         seen_ids.add(employee_id)
@@ -230,23 +249,59 @@ def import_payroll_sheet(workbook, month: str, user):
             raise ValidationError(
                 f'Payroll month {month} was already imported for member {employee_id}.'
             )
-        resolved.append((member, amount_raw))
+        resolved.append((member, amount_raw, loan_repayment))
 
     compulsory_total = Decimal('0.00')
     share_total = Decimal('0.00')
+    loan_repayment_total = Decimal('0.00')
     with transaction.atomic():
-        for member, amount_raw in resolved:
+        for member, amount_raw, loan_repayment in resolved:
             floor = _q(member.gross_salary * Decimal('0.10'))
             amount = _parse_amount(amount_raw)
             deduction = max(amount, floor)
-            compulsory_total += _q(deduction * COMPULSORY_SAVINGS_RATIO)
-            share_total += _q(deduction * COMPULSORY_SHARE_RATIO)
+            compulsory_part = _q(deduction * COMPULSORY_SAVINGS_RATIO)
+            share_part = _q(deduction * COMPULSORY_SHARE_RATIO)
+            compulsory_part += _q(deduction - compulsory_part - share_part)
+            compulsory_total += compulsory_part
+            share_total += share_part
             apply_payroll_deduction(member, amount, month, user)
+
+            loan = LoanApplication.objects.filter(
+                member=member, status=LoanApplication.Status.DISBURSED
+            ).first()
+            if loan is not None:
+                should_deduct = loan_repayment not in (None, '')
+                if should_deduct:
+                    try:
+                        parsed_repayment = _parse_amount(loan_repayment)
+                    except ValidationError:
+                        parsed_repayment = None
+                else:
+                    # When no repayment column is supplied, deduct the earliest
+                    # installment whose due date is in the imported month.
+                    from datetime import date
+                    year, mon = (int(part) for part in month.split('-', 1))
+                    from calendar import monthrange
+                    last_day = date(year, mon, monthrange(year, mon)[1])
+                    parsed_repayment = None
+                    installment = loan.schedule.filter(
+                        paid=False, due_date__lte=last_day
+                    ).order_by('due_date').first()
+                    if installment is not None:
+                        parsed_repayment = installment.amount_due
+                if parsed_repayment is not None:
+                    installment = record_installment_payment(
+                        loan, getattr(loan.schedule.filter(paid=False).order_by('installment_no').first(), 'pk', None),
+                        user, f'Payroll deduction {month}',
+                    )
+                    loan_repayment_total += parsed_repayment
+                    send_sms_alert(member, 'LOAN_REPAYMENT', f'Loan installment {installment.installment_no} paid via payroll.')
 
     return {
         'rows': len(resolved),
         'compulsory_total': _q(compulsory_total),
         'share_total': _q(share_total),
+        'loan_repayment_total': _q(loan_repayment_total),
     }
 
 
@@ -277,6 +332,23 @@ def credit_voluntary_interest(member, user):
         new_value={'member': member.employee_id, 'interest': str(interest), 'rate': str(rate)},
     )
     return txn
+
+
+def credit_voluntary_interest_for_active_members(user):
+    """Credit configured voluntary interest to all ACTIVE member accounts."""
+    from core.models import Member
+
+    with transaction.atomic():
+        credited = sum(
+            1 for member in Member.objects.filter(status=Member.Status.ACTIVE).order_by('pk')
+            if credit_voluntary_interest(member, user) is not None
+        )
+    audit_write(
+        user=user, action='VOLUNTARY_INTEREST_BATCH_CREDITED',
+        model_name='Member', object_id='ACTIVE_MEMBERS',
+        old_value=None, new_value={'members_credited': credited},
+    )
+    return credited
 
 
 def allocate_dividends(net_surplus, user):

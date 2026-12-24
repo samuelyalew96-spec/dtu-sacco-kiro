@@ -182,3 +182,59 @@ def update_system_configuration(key, value, user, ip_address=None):
         ip_address=ip_address,
     )
     return cfg
+
+
+def process_member_exit(member, reason, user):
+    """Exit/clear a member only after active-loan and guarantee obligations clear."""
+    from django.core.exceptions import ValidationError
+    from django.db import transaction
+    from django.utils import timezone
+
+    from core.models import Member
+    from loans.models import LoanApplication
+
+    reason = (reason or '').strip()
+    if not reason:
+        raise ValidationError('An exit reason is required.')
+    if member.status == Member.Status.EXITED:
+        raise ValidationError('This member has already exited.')
+
+    active_statuses = (
+        LoanApplication.Status.QUEUED,
+        LoanApplication.Status.POSTPONED,
+        LoanApplication.Status.APPROVED,
+        LoanApplication.Status.DISBURSED,
+    )
+    active_borrowed = LoanApplication.objects.filter(
+        member=member, status__in=active_statuses
+    ).exists()
+    if active_borrowed:
+        raise ValidationError(
+            'Member exit clearance is blocked: an active loan or application must be settled first.'
+        )
+    active_guarantees = LoanApplication.objects.filter(
+        guarantor=member, status__in=active_statuses
+    ).exists()
+    if active_guarantees:
+        raise ValidationError(
+            'Member exit clearance is blocked: the member is guaranteeing an active loan.'
+        )
+
+    with transaction.atomic():
+        old_status = member.status
+        member.status = Member.Status.EXITED
+        member.date_left = timezone.localdate()
+        member.save(update_fields=['status', 'date_left'])
+        audit_write(
+            user=user,
+            action='MEMBER_EXIT_CLEARANCE',
+            model_name='Member',
+            object_id=str(member.pk),
+            old_value={'status': old_status, 'date_left': None},
+            new_value={
+                'status': Member.Status.EXITED,
+                'date_left': member.date_left.isoformat(),
+                'reason': reason,
+            },
+        )
+    return member

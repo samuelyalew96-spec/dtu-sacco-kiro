@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Loan Repayments — Cashier Portal{% endblock %}
+
+{% block nav_links %}
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:dashboard' %}">Dashboard</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:deposit' %}">Deposit</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:withdrawal' %}">Withdrawal</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'cashier:disburse_list' %}">Disburse</a></li>
+<li class="nav-item"><a class="nav-link active" href="{% url 'cashier:repayments' %}">Repayments</a></li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <h4 class="card-title">Loan Repayment</h4>
+                <form method="get" action="{% url 'cashier:repayments' %}" class="row g-2">
+                    <div class="col">
+                        <label class="form-label" for="id_employee_id">Member employee ID</label>
+                        <input class="form-control" id="id_employee_id" name="employee_id"
+                               value="{{ employee_id }}" required>
+                    </div>
+                    <div class="col-auto align-self-end">
+                        <button class="btn btn-primary" type="submit">Find disbursed loan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {% if loan %}
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold">{{ loan.member.full_name }} — Loan #{{ loan.queue_sequence }}</div>
+            <div class="card-body">
+                <p>Original amount: <strong>{{ loan.requested_amount }} ETB</strong></p>
+                {% if next_installment %}
+                <p>Next installment {{ next_installment.installment_no }}:
+                   {{ next_installment.amount_due }} ETB due {{ next_installment.due_date|date:"Y-m-d" }}</p>
+                {% else %}
+                <p class="text-muted">No unpaid installments remain.</p>
+                {% endif %}
+                <p>Early settlement (principal only, BR11): <strong>{{ payoff }} ETB</strong></p>
+                <div class="d-flex gap-2">
+                    {% if next_installment %}
+                    <form method="post" action="{% url 'cashier:repayments' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="employee_id" value="{{ employee_id }}">
+                        <button class="btn btn-success" name="action" value="installment" type="submit">
+                            Record monthly installment
+                        </button>
+                    </form>
+                    {% endif %}
+                    <form method="post" action="{% url 'cashier:repayments' %}"
+                          onsubmit="return confirm('Record principal-only early settlement?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="employee_id" value="{{ employee_id }}">
+                        <button class="btn btn-outline-danger" name="action" value="settlement" type="submit">
+                            Settle early
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% elif employee_id %}
+        <div class="alert alert-info">No active disbursed loan was found for that member.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

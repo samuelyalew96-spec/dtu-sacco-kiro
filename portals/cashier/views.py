@@ -16,7 +16,13 @@ from accounts.mixins import RoleRequiredMixin
 from accounts.models import Role
 from core.models import Member
 from loans.models import ChequeDisbursement, LoanApplication
-from loans.services import disburse_loan
+from loans.services import (
+    disburse_loan,
+    next_installment,
+    payoff_figure,
+    record_installment_payment,
+    settle_loan_early,
+)
 from savings.models import SavingsTransaction
 from savings.services import (
     get_or_create_account,
@@ -156,6 +162,54 @@ class DisburseFormView(RoleRequiredMixin, TemplateView):
             f'Cheque {cheque.cheque_number} recorded; loan disbursed and schedule generated.',
         )
         return redirect('cashier:receipt_cheque', cheque.pk)
+
+
+class RepaymentView(RoleRequiredMixin, TemplateView):
+    allowed_roles = [Role.CASHIER]
+    template_name = 'portals/cashier/repayments.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        employee_id = self.request.GET.get('employee_id', '').strip()
+        context['employee_id'] = employee_id
+        context['loan'] = None
+        if employee_id:
+            member = Member.objects.filter(employee_id=employee_id).first()
+            if member is not None:
+                context['loan'] = LoanApplication.objects.filter(
+                    member=member, status=LoanApplication.Status.DISBURSED,
+                ).select_related('member').first()
+                if context['loan'] is not None:
+                    context['next_installment'] = next_installment(context['loan'])
+                    context['payoff'] = payoff_figure(context['loan'])
+        return context
+
+    def post(self, request):
+        employee_id = (request.POST.get('employee_id') or '').strip()
+        member = Member.objects.filter(employee_id=employee_id).first()
+        loan = LoanApplication.objects.filter(
+            member=member, status=LoanApplication.Status.DISBURSED,
+        ).first() if member is not None else None
+        if loan is None:
+            messages.error(request, f'No disbursed loan was found for employee ID {employee_id}.')
+            return redirect(f'{request.path}?employee_id={employee_id}')
+
+        action = request.POST.get('action')
+        try:
+            if action == 'installment':
+                installment = record_installment_payment(loan, user=request.user)
+                messages.success(
+                    request,
+                    f'Installment {installment.installment_no} ({installment.amount_due} ETB) recorded.',
+                )
+            elif action == 'settlement':
+                amount = settle_loan_early(loan, request.user)
+                messages.success(request, f'Early settlement of {amount} ETB principal recorded.')
+            else:
+                messages.error(request, 'Choose an installment payment or early settlement.')
+        except ValidationError as exc:
+            messages.error(request, f'Repayment refused: {"; ".join(exc.messages)}')
+        return redirect(f'{request.path}?employee_id={employee_id}')
 
 
 class ReceiptView(RoleRequiredMixin, TemplateView):

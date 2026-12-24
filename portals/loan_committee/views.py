@@ -8,6 +8,7 @@ decisions, and one-time postponement (BR12).
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect
+from django.utils.dateparse import parse_date
 from django.views import View
 from django.views.generic import TemplateView
 
@@ -21,10 +22,14 @@ from core.constants import (
 from core.services import get_config
 from loans.models import LoanApplication
 from loans.services import (
+    apply_overdue_penalties_and_requeue,
     calculate_max_loan_amount,
     decide_application,
+    grant_hardship_grace_period,
+    payoff_figure,
     postpone_application,
     queue_head,
+    recover_default_from_guarantor,
     validate_guarantor,
 )
 
@@ -65,6 +70,78 @@ class LoanQueueView(RoleRequiredMixin, TemplateView):
         context['head_pk'] = head.pk if head else None
         context['ceiling'] = get_config('loan_ceiling')
         return context
+
+
+class DisbursedLoansView(RoleRequiredMixin, TemplateView):
+    allowed_roles = [Role.LOAN_COMMITTEE]
+    template_name = 'portals/loan_committee/disbursed.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        applications = LoanApplication.objects.filter(
+            status=LoanApplication.Status.DISBURSED,
+        ).select_related('member', 'guarantor').prefetch_related('schedule')
+        context['applications'] = [
+            {'loan': application, 'outstanding': payoff_figure(application)}
+            for application in applications
+        ]
+        return context
+
+
+class ApplyOverduePenaltiesView(RoleRequiredMixin, View):
+    allowed_roles = [Role.LOAN_COMMITTEE]
+
+    def post(self, request):
+        result = apply_overdue_penalties_and_requeue(request.user)
+        messages.success(
+            request,
+            f'Overdue processing complete: {result["penalized"]} penalty(ies) applied; '
+            f'{result["requeued"]} postponed application(s) re-queued.',
+        )
+        return redirect('committee:disbursed')
+
+
+class GrantHardshipGracePeriodView(RoleRequiredMixin, View):
+    allowed_roles = [Role.LOAN_COMMITTEE]
+
+    def post(self, request, pk):
+        application = get_object_or_404(
+            LoanApplication, pk=pk, status=LoanApplication.Status.DISBURSED,
+        )
+        until_date = parse_date(request.POST.get('until_date', ''))
+        if until_date is None:
+            messages.error(request, 'Enter a valid grace period end date.')
+            return redirect('committee:disbursed')
+        try:
+            grant_hardship_grace_period(application, until_date, request.user)
+        except ValidationError as exc:
+            messages.error(request, f'Grace period refused: {"; ".join(exc.messages)}')
+            return redirect('committee:disbursed')
+        messages.success(
+            request,
+            f'Hardship grace period granted for loan #{application.queue_sequence} '
+            f'through {until_date}.',
+        )
+        return redirect('committee:disbursed')
+
+
+class RecoverDefaultView(RoleRequiredMixin, View):
+    allowed_roles = [Role.LOAN_COMMITTEE]
+
+    def post(self, request, pk):
+        application = get_object_or_404(
+            LoanApplication, pk=pk, status=LoanApplication.Status.DISBURSED,
+        )
+        try:
+            recover_default_from_guarantor(application, request.user)
+        except ValidationError as exc:
+            messages.error(request, f'Default recovery refused: {"; ".join(exc.messages)}')
+            return redirect('committee:disbursed')
+        messages.success(
+            request,
+            f'Loan #{application.queue_sequence} marked defaulted; guarantor liability recorded.',
+        )
+        return redirect('committee:disbursed')
 
 
 class ApplicationDetailView(RoleRequiredMixin, TemplateView):

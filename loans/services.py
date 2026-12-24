@@ -253,6 +253,13 @@ def decide_application(application, decision: str, reason: str, user):
         old_value={'status': old_status},
         new_value={'status': application.status, 'reason': application.decision_reason},
     )
+    from notifications.services import send_sms_alert
+    event_type = 'LOAN_APPROVED' if application.status == application.Status.APPROVED else 'LOAN_REJECTED'
+    send_sms_alert(
+        application.member,
+        event_type,
+        f'Your loan application #{application.queue_sequence} was {application.status.lower()}.',
+    )
     return application
 
 
@@ -424,6 +431,12 @@ def disburse_loan(application, cheque_number, cheque_date,
                 'schedule_rows': len(rows),
             },
         )
+        from notifications.services import send_sms_alert
+        send_sms_alert(
+            application.member,
+            'LOAN_DISBURSED',
+            f'Loan {application.requested_amount} ETB was disbursement via CBE cheque {cheque.cheque_number}.',
+        )
     return cheque
 
 
@@ -451,6 +464,200 @@ def next_installment(application):
         .order_by('installment_no')
         .first()
     )
+
+
+def record_installment_payment(loan, installment_id=None, user=None, payment_ref=''):
+    """Mark one unpaid installment paid and settle a fully repaid loan."""
+    from loans.models import LoanApplication, RepaymentSchedule
+
+    with transaction.atomic():
+        locked_loan = LoanApplication.objects.select_for_update().get(pk=loan.pk)
+        if locked_loan.status != LoanApplication.Status.DISBURSED:
+            raise ValidationError('Only a disbursed loan can receive repayment.')
+        schedule_qs = RepaymentSchedule.objects.select_for_update().filter(
+            loan=locked_loan, paid=False
+        )
+        if installment_id is not None:
+            installment = schedule_qs.filter(pk=installment_id).first()
+        else:
+            installment = schedule_qs.order_by('installment_no').first()
+        if installment is None:
+            raise ValidationError('There are no unpaid installments for this loan.')
+
+        installment.paid = True
+        installment.paid_date = timezone.localdate()
+        installment.save(update_fields=['paid', 'paid_date'])
+        audit_write(
+            user=user, action='LOAN_INSTALLMENT_PAID', model_name='RepaymentSchedule',
+            object_id=str(installment.pk), old_value={'paid': False},
+            new_value={
+                'paid': True, 'loan_id': locked_loan.pk,
+                'installment_no': installment.installment_no,
+                'amount': str(installment.amount_due),
+                'paid_date': installment.paid_date.isoformat(),
+                'payment_ref': payment_ref,
+            },
+        )
+        if not RepaymentSchedule.objects.filter(loan=locked_loan, paid=False).exists():
+            locked_loan.status = LoanApplication.Status.SETTLED
+            locked_loan.save(update_fields=['status'])
+            audit_write(
+                user=user, action='LOAN_SETTLED', model_name='LoanApplication',
+                object_id=str(locked_loan.pk), old_value={'status': LoanApplication.Status.DISBURSED},
+                new_value={'status': LoanApplication.Status.SETTLED, 'reason': 'installments_paid'},
+            )
+        loan.status = locked_loan.status
+        from notifications.services import send_sms_alert
+        send_sms_alert(
+            locked_loan.member,
+            'LOAN_INSTALLMENT_PAID',
+            f'Loan installment #{installment.installment_no} of {installment.amount_due} ETB was paid.',
+        )
+    return installment
+
+
+def settle_loan_early(loan, user=None, payment_ref=''):
+    """Settle a disbursed loan at its unpaid principal balance (BR11)."""
+    from loans.models import LoanApplication, RepaymentSchedule
+
+    with transaction.atomic():
+        locked_loan = LoanApplication.objects.select_for_update().get(pk=loan.pk)
+        if locked_loan.status != LoanApplication.Status.DISBURSED:
+            raise ValidationError('Only a disbursed loan can be settled.')
+        amount = payoff_figure(locked_loan)
+        rows = RepaymentSchedule.objects.select_for_update().filter(
+            loan=locked_loan, paid=False,
+        )
+        today = timezone.localdate()
+        for row in rows:
+            row.paid = True
+            row.paid_date = today
+            row.interest_component = Decimal('0.00')
+            row.amount_due = row.principal_component
+            row.save(update_fields=['paid', 'paid_date', 'interest_component', 'amount_due'])
+        locked_loan.status = LoanApplication.Status.SETTLED
+        locked_loan.save(update_fields=['status'])
+        audit_write(
+            user=user, action='LOAN_EARLY_SETTLED', model_name='LoanApplication',
+            object_id=str(locked_loan.pk),
+            old_value={'status': LoanApplication.Status.DISBURSED},
+            new_value={
+                'status': LoanApplication.Status.SETTLED,
+                'principal_paid': str(amount),
+                'reason': 'early_settlement',
+                'payment_ref': payment_ref,
+            },
+        )
+        from notifications.services import send_sms_alert
+        send_sms_alert(
+            locked_loan.member,
+            'LOAN_EARLY_SETTLEMENT',
+            f'Your loan was settled early for {amount} ETB principal.',
+        )
+        loan.status = locked_loan.status
+    return amount
+
+
+def apply_overdue_penalties_and_requeue(user):
+    """Re-queue matured postponements and apply overdue penalties (BR12/BR13)."""
+    from loans.models import LoanApplication, RepaymentSchedule
+
+    today = timezone.localdate()
+    requeued = 0
+    with transaction.atomic():
+        postponed = LoanApplication.objects.select_for_update().filter(
+            status=LoanApplication.Status.POSTPONED,
+            postponed_until__lte=today,
+        )
+        for application in postponed:
+            old_status = application.status
+            application.status = LoanApplication.Status.QUEUED
+            application.save(update_fields=['status'])
+            requeued += 1
+            audit_write(
+                user=user, action='LOAN_REQUEUED', model_name='LoanApplication',
+                object_id=str(application.pk),
+                old_value={'status': old_status},
+                new_value={'status': LoanApplication.Status.QUEUED},
+            )
+
+        penalized = 0
+        overdue_rows = RepaymentSchedule.objects.select_for_update().filter(
+            loan__status=LoanApplication.Status.DISBURSED,
+            paid=False,
+            due_date__lt=today,
+        ).select_related('loan')
+        for row in overdue_rows:
+            grace_until = row.loan.grace_period_until
+            if grace_until is not None and today <= grace_until:
+                continue
+            if row.penalty_amount == Decimal('0.00'):
+                monthly_principal = row.principal_component
+                row.penalty_amount = _q(monthly_principal * Decimal('0.02'))
+                row.save(update_fields=['penalty_amount'])
+                penalized += 1
+                audit_write(
+                    user=user, action='LOAN_OVERDUE_PENALTY', model_name='RepaymentSchedule',
+                    object_id=str(row.pk),
+                    old_value={'penalty_amount': '0.00'},
+                    new_value={'penalty_amount': str(row.penalty_amount)},
+                )
+    return {'requeued': requeued, 'penalized': penalized}
+
+
+def grant_hardship_grace_period(loan, until_date, user):
+    """Grant a committee-approved grace period for an overdue loan (BR13)."""
+    from loans.models import LoanApplication
+
+    if isinstance(until_date, str):
+        until_date = date.fromisoformat(until_date)
+    if until_date < timezone.localdate():
+        raise ValidationError('Grace period end date must be today or in the future.')
+    if loan.status != LoanApplication.Status.DISBURSED:
+        raise ValidationError('A grace period can only be granted for a disbursed loan.')
+
+    with transaction.atomic():
+        locked = LoanApplication.objects.select_for_update().get(pk=loan.pk)
+        old = locked.grace_period_until
+        locked.grace_period_until = until_date
+        locked.save(update_fields=['grace_period_until'])
+        audit_write(
+            user=user, action='LOAN_GRACE_PERIOD_GRANTED', model_name='LoanApplication',
+            object_id=str(locked.pk),
+            old_value={'grace_period_until': old.isoformat() if old else None},
+            new_value={'grace_period_until': until_date.isoformat()},
+        )
+        loan.grace_period_until = until_date
+    return loan
+
+
+def recover_default_from_guarantor(loan, user):
+    """Mark an unexcused loan as defaulted and transfer liability to guarantor (BR14)."""
+    from loans.models import LoanApplication
+
+    if loan.status != LoanApplication.Status.DISBURSED:
+        raise ValidationError('Only a disbursed loan can be marked as defaulted.')
+    if loan.guarantor is None:
+        raise ValidationError('No guarantor is available for default recovery.')
+
+    with transaction.atomic():
+        locked = LoanApplication.objects.select_for_update().get(pk=loan.pk)
+        old_status = locked.status
+        outstanding = payoff_figure(locked)
+        locked.status = LoanApplication.Status.DEFAULTED
+        locked.save(update_fields=['status'])
+        audit_write(
+            user=user, action='LOAN_DEFAULTED_GUARANTOR_LIABLE', model_name='LoanApplication',
+            object_id=str(locked.pk),
+            old_value={'status': old_status},
+            new_value={
+                'status': LoanApplication.Status.DEFAULTED,
+                'guarantor': locked.guarantor.employee_id,
+                'outstanding': str(outstanding),
+            },
+        )
+        loan.status = locked.status
+    return locked
 
 
 def member_queue_position(member):

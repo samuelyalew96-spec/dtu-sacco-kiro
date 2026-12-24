@@ -6,9 +6,14 @@ to the dashboard of their own role portal; roles without a mapped portal get
 HTTP 403. No business logic lives here — this file only routes.
 """
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core.exceptions import PermissionDenied
-from django.shortcuts import redirect
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.shortcuts import redirect, render
 from django.views import View
+from django.views.generic import TemplateView
+
+from .forms import MemberRegistrationForm
+from .services import register_member
 
 # Map each of the five roles to its portal dashboard URL name.
 ROLE_PORTAL_MAP = {
@@ -32,3 +37,26 @@ class RoleRedirectView(LoginRequiredMixin, View):
             # A role with no mapped portal (e.g. empty role) is unauthorized.
             raise PermissionDenied
         return redirect(target)
+
+
+class RegisterView(TemplateView):
+    """Public prospective-member registration; activation remains Manager-only."""
+    template_name = 'accounts/register.html'
+
+    def get(self, request, *args, **kwargs):
+        return render(request, self.template_name, {'form': MemberRegistrationForm()})
+
+    def post(self, request, *args, **kwargs):
+        form = MemberRegistrationForm(request.POST)
+        if form.is_valid():
+            try:
+                register_member(form.cleaned_data)
+            except ValidationError as exc:
+                form.add_error(None, exc.messages)
+            else:
+                messages.success(
+                    request,
+                    'Registration submitted. A Manager must verify your employment before activation.',
+                )
+                return redirect('accounts:login')
+        return render(request, self.template_name, {'form': form})

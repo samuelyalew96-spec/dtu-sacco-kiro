@@ -19,7 +19,8 @@ class Command(BaseCommand):
         configs = [
             ("loan_ceiling", "300000.00"),
             ("dividend_distribution_enabled", "True"),
-            ("loan_interest_rate", "0.08"),
+            ("loan_interest_rate", "10.00"),
+            ("voluntary_savings_interest_rate", "7.00"),
             ("loan_multiplier", "6"),
             ("min_membership_months", "6"),
             ("min_tenor_months", "12"),
@@ -29,9 +30,14 @@ class Command(BaseCommand):
             ("share_ratio", "0.30"),
         ]
         for key, val in configs:
-            SystemConfiguration.objects.get_or_create(
+            config, created = SystemConfiguration.objects.get_or_create(
                 key=key, defaults={"value": val, "updated_by": mgr}
             )
+            # Repair the legacy seeder value without overwriting later Manager edits.
+            if key == "loan_interest_rate" and not created and config.value == "0.08":
+                config.value = val
+                config.updated_by = mgr
+                config.save()
 
         staff = [
             ("smoke_accountant", "accountant@dtu.edu.et", Role.ACCOUNTANT),

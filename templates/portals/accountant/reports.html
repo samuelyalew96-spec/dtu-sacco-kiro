@@ -43,6 +43,20 @@
         </div>
     </div>
     <div class="col-lg-5">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white fw-bold">Voluntary Savings Interest</div>
+            <div class="card-body">
+                <p class="text-muted small">
+                    Credit active members using the configured annual voluntary-savings rate.
+                </p>
+                <form method="post" action="{% url 'accountant:credit_voluntary_interest' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success w-100">
+                        Credit voluntary savings interest
+                    </button>
+                </form>
+            </div>
+        </div>
         <div class="card shadow-sm h-100">
             <div class="card-header bg-white fw-bold">Annual Dividend Allocation</div>
             <div class="card-body">

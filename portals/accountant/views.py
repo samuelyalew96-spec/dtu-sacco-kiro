@@ -16,7 +16,12 @@ from accounts.models import Role
 from core.models import Member
 from loans.models import LoanApplication
 from reports.services import member_ledger_excel, member_statement_pdf
-from savings.services import account_totals, allocate_dividends, import_payroll_sheet
+from savings.services import (
+    account_totals,
+    allocate_dividends,
+    credit_voluntary_interest_for_active_members,
+    import_payroll_sheet,
+)
 
 
 class AccountantDashboardView(RoleRequiredMixin, TemplateView):
@@ -144,4 +149,17 @@ class DividendAllocateView(RoleRequiredMixin, View):
             messages.success(request, f'Dividends allocated to {credited} member(s).')
         except ValidationError as exc:
             messages.error(request, f'Allocation refused: {"; ".join(exc.messages)}')
+        return redirect('accountant:reports')
+
+
+class VoluntaryInterestCreditView(RoleRequiredMixin, View):
+    allowed_roles = [Role.ACCOUNTANT]
+
+    def post(self, request):
+        try:
+            credited = credit_voluntary_interest_for_active_members(request.user)
+        except ValidationError as exc:
+            messages.error(request, f'Interest credit refused: {"; ".join(exc.messages)}')
+        else:
+            messages.success(request, f'Voluntary interest credited to {credited} member(s).')
         return redirect('accountant:reports')

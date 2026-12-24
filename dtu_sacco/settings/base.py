@@ -122,3 +122,8 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/accounts/portal/'
 LOGOUT_REDIRECT_URL = '/accounts/login/'
+
+# SMS notifications. Empty gateway configuration uses console/mock delivery
+# in development and offline test environments.
+SMS_GATEWAY_URL = config('SMS_GATEWAY_URL', default='')
+SMS_API_KEY = config('SMS_API_KEY', default='')
