@@ -185,7 +185,7 @@ def update_system_configuration(key, value, user, ip_address=None):
 
 
 def process_member_exit(member, reason, user):
-    """Exit/clear a member only after active-loan and guarantee obligations clear."""
+    """Settle loan obligations from savings/guarantor before exiting a member."""
     from django.core.exceptions import ValidationError
     from django.db import transaction
     from django.utils import timezone
@@ -199,21 +199,24 @@ def process_member_exit(member, reason, user):
     if member.status == Member.Status.EXITED:
         raise ValidationError('This member has already exited.')
 
-    active_statuses = (
+    pending_application_statuses = (
         LoanApplication.Status.QUEUED,
         LoanApplication.Status.POSTPONED,
+        LoanApplication.Status.COMMITTEE_APPROVED,
         LoanApplication.Status.APPROVED,
-        LoanApplication.Status.DISBURSED,
     )
     active_borrowed = LoanApplication.objects.filter(
-        member=member, status__in=active_statuses
+        member=member, status__in=pending_application_statuses
     ).exists()
     if active_borrowed:
         raise ValidationError(
-            'Member exit clearance is blocked: an active loan or application must be settled first.'
+            'Member exit clearance is blocked: an un-disbursed loan application '
+            'must be decided first.'
         )
+    from loans.services import ACTIVE_STATUSES, payoff_figure, recover_default_from_guarantor
+
     active_guarantees = LoanApplication.objects.filter(
-        guarantor=member, status__in=active_statuses
+        guarantor=member, status__in=ACTIVE_STATUSES
     ).exists()
     if active_guarantees:
         raise ValidationError(
@@ -221,6 +224,45 @@ def process_member_exit(member, reason, user):
         )
 
     with transaction.atomic():
+        from loans.models import RepaymentSchedule
+        from savings.services import deduct_savings_balances
+
+        loans = LoanApplication.objects.select_for_update().filter(
+            member=member, status=LoanApplication.Status.DISBURSED,
+        ).order_by('queue_sequence')
+        for loan in loans:
+            outstanding = payoff_figure(loan)
+            remaining = deduct_savings_balances(
+                member,
+                outstanding,
+                user,
+                f'Member exit loan settlement for loan #{loan.queue_sequence}',
+            )
+            if remaining > 0:
+                recover_default_from_guarantor(
+                    loan, user, outstanding_amount=remaining,
+                )
+            else:
+                today = timezone.localdate()
+                RepaymentSchedule.objects.filter(loan=loan, paid=False).update(
+                    paid=True, paid_date=today,
+                )
+                old_loan_status = loan.status
+                loan.status = LoanApplication.Status.SETTLED
+                loan.save(update_fields=['status'])
+                audit_write(
+                    user=user,
+                    action='LOAN_EXIT_SETTLED',
+                    model_name='LoanApplication',
+                    object_id=str(loan.pk),
+                    old_value={'status': old_loan_status},
+                    new_value={
+                        'status': LoanApplication.Status.SETTLED,
+                        'principal_paid': str(outstanding),
+                        'reason': 'member_exit',
+                    },
+                )
+
         old_status = member.status
         member.status = Member.Status.EXITED
         member.date_left = timezone.localdate()

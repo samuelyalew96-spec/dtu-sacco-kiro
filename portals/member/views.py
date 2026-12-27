@@ -25,7 +25,9 @@ from loans.services import (
 from reports.services import member_ledger_excel, member_statement_pdf
 from savings.services import get_or_create_account
 
-ACTIVE_APPLICATION_STATUSES = ('QUEUED', 'POSTPONED', 'APPROVED', 'DISBURSED')
+ACTIVE_APPLICATION_STATUSES = (
+    'QUEUED', 'POSTPONED', 'COMMITTEE_APPROVED', 'APPROVED', 'DISBURSED',
+)
 
 
 def _own_member(user):

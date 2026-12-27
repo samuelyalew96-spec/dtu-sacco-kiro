@@ -1,5 +1,9 @@
 from django.contrib import admin
-from .models import AuditLog
+from .models import AuditLog, Member, SystemConfiguration
+
+
+admin.site.register(Member)
+admin.site.register(SystemConfiguration)
 
 
 @admin.register(AuditLog)

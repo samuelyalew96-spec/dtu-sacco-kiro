@@ -18,6 +18,7 @@ class LoanApplication(models.Model):
     class Status(models.TextChoices):
         QUEUED = 'QUEUED', 'Queued'
         POSTPONED = 'POSTPONED', 'Postponed'
+        COMMITTEE_APPROVED = 'COMMITTEE_APPROVED', 'Committee Approved (Pending Manager)'
         APPROVED = 'APPROVED', 'Approved'
         REJECTED = 'REJECTED', 'Rejected'
         DISBURSED = 'DISBURSED', 'Disbursed'
@@ -43,7 +44,7 @@ class LoanApplication(models.Model):
     )
     spousal_consent = models.BooleanField(default=False)
     status = models.CharField(
-        max_length=15, choices=Status.choices, default=Status.QUEUED,
+        max_length=20, choices=Status.choices, default=Status.QUEUED,
     )
     queue_sequence = models.IntegerField(unique=True)
     submitted_at = models.DateTimeField(auto_now_add=True)

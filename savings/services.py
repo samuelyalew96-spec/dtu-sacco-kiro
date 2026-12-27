@@ -139,16 +139,21 @@ def apply_payroll_deduction(member, gross_amount, month: str, user):
     """
     Post one member's monthly payroll deduction (BR2).
 
-    The deduction is the greater of the declared sheet amount and the 10%
-    compulsory floor derived from Member.gross_salary; it is split 70 %
-    compulsory savings / 30 % share capital using core.constants ratios.
+    The declared deduction must meet the 10% compulsory floor derived from
+    Member.gross_salary; it is split 70% compulsory savings / 30% share
+    capital using core.constants ratios.
     Duplicate months for the same member are rejected.
     """
     from savings.models import SavingsTransaction
 
     declared = _parse_amount(gross_amount)
     floor = _q(member.gross_salary * Decimal('0.10'))
-    deduction = max(declared, floor)
+    if declared < floor:
+        raise ValidationError(
+            f'BR2: Payroll deduction {declared} ETB is below the required '
+            f'10% gross-salary minimum of {floor} ETB.'
+        )
+    deduction = declared
 
     account = get_or_create_account(member)
     if _month_already_imported(account, month):
@@ -189,6 +194,76 @@ def apply_payroll_deduction(member, gross_amount, month: str, user):
     from notifications.services import send_sms_alert
     send_sms_alert(member, 'PAYROLL_DEDUCTION', f'Payroll deduction of {deduction} ETB was posted for {month}.')
     return txn
+
+
+def record_missed_compulsory_deposit(member, amount, missed_month, user):
+    """Post a missed compulsory monthly contribution only when no loan is active."""
+    from loans.models import LoanApplication
+    from loans.services import ACTIVE_STATUSES
+
+    if LoanApplication.objects.filter(
+        member=member, status__in=ACTIVE_STATUSES
+    ).exists():
+        raise ValidationError(
+            'A missed compulsory deposit cannot be paid while an active loan '
+            'or loan application exists.'
+        )
+    return apply_payroll_deduction(member, amount, missed_month, user)
+
+
+def deduct_savings_balances(member, amount, user, reference):
+    """Withdraw an amount from voluntary, compulsory, then share-capital balances."""
+    from savings.models import SavingsAccount, SavingsTransaction
+
+    try:
+        remaining = _q(Decimal(str(amount)))
+    except (InvalidOperation, TypeError, ValueError):
+        raise ValidationError('Recovery amount must be a valid decimal number.')
+    if remaining < 0:
+        raise ValidationError('Recovery amount cannot be negative.')
+    if remaining == 0:
+        return remaining
+
+    with transaction.atomic():
+        account, _ = SavingsAccount.objects.get_or_create(member=member)
+        account = SavingsAccount.objects.select_for_update().get(pk=account.pk)
+        category_fields = (
+            (SavingsTransaction.Category.VOLUNTARY, 'voluntary_balance'),
+            (SavingsTransaction.Category.COMPULSORY, 'compulsory_balance'),
+            (SavingsTransaction.Category.SHARE, 'share_capital_balance'),
+        )
+        for category, field_name in category_fields:
+            balance = getattr(account, field_name)
+            withdrawn = min(balance, remaining)
+            if withdrawn <= 0:
+                continue
+            setattr(account, field_name, balance - withdrawn)
+            txn = _post(
+                account,
+                SavingsTransaction.TxnType.WITHDRAWAL,
+                category,
+                withdrawn,
+                reference,
+                user,
+            )
+            audit_write(
+                user=user,
+                action='SAVINGS_WITHDRAWAL_POSTED',
+                model_name='SavingsTransaction',
+                object_id=str(txn.pk),
+                old_value=None,
+                new_value={
+                    'member': member.employee_id,
+                    'category': category,
+                    'amount': str(_q(withdrawn)),
+                    'reference': reference,
+                },
+            )
+            remaining = _q(remaining - withdrawn)
+            if remaining == 0:
+                break
+        account.save()
+    return remaining
 
 
 def import_payroll_sheet(workbook, month: str, user):
@@ -256,9 +331,14 @@ def import_payroll_sheet(workbook, month: str, user):
     loan_repayment_total = Decimal('0.00')
     with transaction.atomic():
         for member, amount_raw, loan_repayment in resolved:
-            floor = _q(member.gross_salary * Decimal('0.10'))
             amount = _parse_amount(amount_raw)
-            deduction = max(amount, floor)
+            floor = _q(member.gross_salary * Decimal('0.10'))
+            if amount < floor:
+                raise ValidationError(
+                    f'BR2: Payroll deduction {amount} ETB for {member.employee_id} '
+                    f'is below the required 10% gross-salary minimum of {floor} ETB.'
+                )
+            deduction = amount
             compulsory_part = _q(deduction * COMPULSORY_SAVINGS_RATIO)
             share_part = _q(deduction * COMPULSORY_SHARE_RATIO)
             compulsory_part += _q(deduction - compulsory_part - share_part)

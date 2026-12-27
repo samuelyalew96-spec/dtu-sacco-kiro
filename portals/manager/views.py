@@ -6,9 +6,10 @@ RoleRequiredMixin. Views stay thin: decisions are delegated to
 core.services (approve/reject member, update configuration).
 """
 from django.contrib import messages
+from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db.models import Q
-from django.shortcuts import get_object_or_404, redirect
+from django.http import FileResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views import View
 from django.views.generic import ListView, TemplateView
@@ -22,6 +23,10 @@ from core.services import (
     reject_member_registration,
     update_system_configuration,
 )
+from governance.forms import GovernanceRecordForm
+from governance.models import GovernanceRecord
+from loans.models import LoanApplication
+from loans.services import decide_application
 
 # The four seeded configuration keys the Manager may edit.
 CONFIG_KEYS = [
@@ -51,7 +56,76 @@ class ManagerDashboardView(RoleRequiredMixin, TemplateView):
         context['total_members_count'] = Member.objects.count()
         context['configurations'] = SystemConfiguration.objects.all()
         context['recent_audit_entries'] = AuditLog.objects.all()[:5]
+        context['loans_pending_signoff'] = LoanApplication.objects.filter(
+            status=LoanApplication.Status.COMMITTEE_APPROVED,
+        ).select_related('member', 'guarantor')
         return context
+
+
+class ManagerLoanDecisionView(RoleRequiredMixin, View):
+    """POST-only final approval/rejection for committee-approved loans."""
+    allowed_roles = [Role.MANAGER]
+
+    def post(self, request, pk):
+        application = get_object_or_404(LoanApplication, pk=pk)
+        try:
+            decide_application(
+                application,
+                request.POST.get('decision'),
+                request.POST.get('reason', ''),
+                request.user,
+            )
+        except ValidationError as exc:
+            messages.error(request, f'Loan sign-off refused: {"; ".join(exc.messages)}')
+        else:
+            messages.success(
+                request,
+                f'Loan application #{application.queue_sequence} '
+                f'{application.status.lower()}.',
+            )
+        return redirect('manager:dashboard')
+
+
+class DatabaseBackupView(RoleRequiredMixin, View):
+    """Allow the Manager to download the configured SQLite database file."""
+    allowed_roles = [Role.MANAGER]
+
+    def get(self, request):
+        database_path = settings.BASE_DIR / 'db.sqlite3'
+        return FileResponse(
+            database_path.open('rb'),
+            as_attachment=True,
+            filename='db.sqlite3',
+        )
+
+
+class GovernanceRecordsView(RoleRequiredMixin, TemplateView):
+    """Manager interface for creating and reviewing governance records."""
+    allowed_roles = [Role.MANAGER]
+    template_name = 'portals/manager/governance_records.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['form'] = kwargs.get('form') or GovernanceRecordForm()
+        context['records'] = GovernanceRecord.objects.select_related(
+            'recorded_by',
+        ).all()
+        return context
+
+    def post(self, request):
+        form = GovernanceRecordForm(request.POST)
+        if not form.is_valid():
+            return render(
+                request,
+                self.template_name,
+                self.get_context_data(form=form),
+                status=400,
+            )
+        record = form.save(commit=False)
+        record.recorded_by = request.user
+        record.save()
+        messages.success(request, 'Governance record saved.')
+        return redirect('manager:governance_records')
 
 
 class PendingMembersListView(RoleRequiredMixin, ListView):

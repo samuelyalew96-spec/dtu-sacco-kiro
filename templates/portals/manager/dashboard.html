@@ -7,13 +7,66 @@
 <li class="nav-item"><a class="nav-link" href="{% url 'manager:pending_members' %}">Registrations</a></li>
 <li class="nav-item"><a class="nav-link" href="{% url 'manager:system_config' %}">Configuration</a></li>
 <li class="nav-item"><a class="nav-link" href="{% url 'manager:audit_log' %}">Audit Log</a></li>
+<li class="nav-item"><a class="nav-link" href="{% url 'manager:governance_records' %}">Governance Records</a></li>
 <li class="nav-item"><a class="nav-link" href="{% url 'manager:exit_clearance' %}">Exit Clearance</a></li>
 {% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h4 class="mb-0">Manager Dashboard</h4>
-    <span class="badge bg-primary">Governance overview</span>
+    <div class="d-flex align-items-center gap-2">
+        <a href="{% url 'manager:db_backup' %}" class="btn btn-sm btn-outline-primary">
+            Download Database Backup
+        </a>
+        <span class="badge bg-primary">Governance overview</span>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white fw-bold">
+        Loans Pending Manager Sign-off
+    </div>
+    <div class="card-body table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Queue #</th><th>Member</th><th>Guarantor</th>
+                    <th class="text-end">Amount (ETB)</th><th>Tenor</th><th>Decision</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for application in loans_pending_signoff %}
+                <tr>
+                    <td><code>#{{ application.queue_sequence }}</code></td>
+                    <td>{{ application.member.full_name }} ({{ application.member.employee_id }})</td>
+                    <td>{% if application.guarantor %}{{ application.guarantor.full_name }}{% else %}—{% endif %}</td>
+                    <td class="text-end">{{ application.requested_amount }}</td>
+                    <td>{{ application.tenor_months }} mo</td>
+                    <td>
+                        <form method="post" action="{% url 'manager:decide_loan' application.pk %}"
+                              class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="decision" value="APPROVED">
+                            <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                        </form>
+                        <form method="post" action="{% url 'manager:decide_loan' application.pk %}"
+                              class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="decision" value="REJECTED">
+                            <input type="text" name="reason" placeholder="Rejection reason"
+                                   aria-label="Rejection reason" required>
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-muted text-center py-3">
+                    No loans are awaiting Manager sign-off.
+                </td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 
 <div class="row g-3 mb-4">

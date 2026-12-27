@@ -218,7 +218,13 @@ def main():
     decide_application(application_one, 'APPROVED', 'meets all bylaw checks',
                        users[Role.LOAN_COMMITTEE])
     application_one.refresh_from_db()
-    print('head application approved:', application_one.status == LoanApplication.Status.APPROVED)
+    print('head application committee-approved:',
+          application_one.status == LoanApplication.Status.COMMITTEE_APPROVED)
+    ok &= application_one.status == LoanApplication.Status.COMMITTEE_APPROVED
+    decide_application(application_one, 'APPROVED', 'final manager sign-off',
+                       users[Role.MANAGER])
+    application_one.refresh_from_db()
+    print('manager final sign-off:', application_one.status == LoanApplication.Status.APPROVED)
     ok &= application_one.status == LoanApplication.Status.APPROVED
 
     print('--- cheque disbursement (BR7) + schedule + payoff (BR11) ---')

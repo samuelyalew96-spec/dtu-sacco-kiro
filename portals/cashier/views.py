@@ -198,9 +198,12 @@ class RepaymentView(RoleRequiredMixin, TemplateView):
         try:
             if action == 'installment':
                 installment = record_installment_payment(loan, user=request.user)
+                total_collected = installment.amount_due + installment.penalty_amount
                 messages.success(
                     request,
-                    f'Installment {installment.installment_no} ({installment.amount_due} ETB) recorded.',
+                    f'Installment {installment.installment_no} payment of '
+                    f'{total_collected} ETB recorded, including '
+                    f'{installment.penalty_amount} ETB in penalties.',
                 )
             elif action == 'settlement':
                 amount = settle_loan_early(loan, request.user)

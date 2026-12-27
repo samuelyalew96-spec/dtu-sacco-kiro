@@ -107,7 +107,9 @@ def validate_loan_eligibility(member) -> None:
 # Guarantor validation (BR9)
 # ---------------------------------------------------------------------------
 
-ACTIVE_STATUSES = ('QUEUED', 'POSTPONED', 'APPROVED', 'DISBURSED')
+ACTIVE_STATUSES = (
+    'QUEUED', 'POSTPONED', 'COMMITTEE_APPROVED', 'APPROVED', 'DISBURSED',
+)
 
 
 def validate_guarantor(guarantor, applicant) -> None:
@@ -212,35 +214,50 @@ def submit_application(member, requested_amount, tenor_months, guarantor, spousa
 
 def decide_application(application, decision: str, reason: str, user):
     """
-    Loan Committee approve/reject decision (BR10: only the head QUEUED
-    application may be decided). Returns the updated application.
+    Record the Loan Committee decision or Manager's final sign-off.
+    Committee decisions are limited to the FCFS head QUEUED application.
     """
+    from accounts.models import Role
     from loans.models import LoanApplication
 
     decision = (decision or '').strip().upper()
     if decision not in ('APPROVED', 'REJECTED'):
         raise ValidationError('Decision must be APPROVED or REJECTED.')
-    if application.status != LoanApplication.Status.QUEUED:
-        raise ValidationError(
-            f'Only QUEUED applications can be decided; this one is {application.status}.'
-        )
-    head = queue_head()
-    if head is None or head.pk != application.pk:
-        position = (
-            LoanApplication.objects.filter(status=LoanApplication.Status.QUEUED,
-                                           queue_sequence__lt=application.queue_sequence)
-            .count() + 1
-        )
-        raise ValidationError(
-            f'BR10: applications are decided strictly first-come, first-served; '
-            f'this application is at position {position} of the queue.'
-        )
     if decision == 'REJECTED' and not (reason or '').strip():
         raise ValidationError('A rejection reason is required.')
 
+    if user.role == Role.LOAN_COMMITTEE:
+        if application.status != LoanApplication.Status.QUEUED:
+            raise ValidationError(
+                f'Only QUEUED applications can receive a committee decision; '
+                f'this one is {application.status}.'
+            )
+        head = queue_head()
+        if head is None or head.pk != application.pk:
+            position = (
+                LoanApplication.objects.filter(
+                    status=LoanApplication.Status.QUEUED,
+                    queue_sequence__lt=application.queue_sequence,
+                ).count() + 1
+            )
+            raise ValidationError(
+                f'BR10: applications are decided strictly first-come, first-served; '
+                f'this application is at position {position} of the queue.'
+            )
+        approved_status = LoanApplication.Status.COMMITTEE_APPROVED
+    elif user.role == Role.MANAGER:
+        if application.status != LoanApplication.Status.COMMITTEE_APPROVED:
+            raise ValidationError(
+                f'Only committee-approved applications can receive manager sign-off; '
+                f'this one is {application.status}.'
+            )
+        approved_status = LoanApplication.Status.APPROVED
+    else:
+        raise ValidationError('Only the Loan Committee or Manager may decide an application.')
+
     old_status = application.status
     application.status = (
-        LoanApplication.Status.APPROVED if decision == 'APPROVED'
+        approved_status if decision == 'APPROVED'
         else LoanApplication.Status.REJECTED
     )
     application.decision_reason = (reason or '').strip()
@@ -254,11 +271,26 @@ def decide_application(application, decision: str, reason: str, user):
         new_value={'status': application.status, 'reason': application.decision_reason},
     )
     from notifications.services import send_sms_alert
-    event_type = 'LOAN_APPROVED' if application.status == application.Status.APPROVED else 'LOAN_REJECTED'
+    if application.status == application.Status.REJECTED:
+        event_type = 'LOAN_REJECTED'
+        sms_message = (
+            f'Your loan application #{application.queue_sequence} was rejected.'
+        )
+    elif application.status == application.Status.COMMITTEE_APPROVED:
+        event_type = 'LOAN_COMMITTEE_APPROVED'
+        sms_message = (
+            f'Your loan application #{application.queue_sequence} was approved by '
+            'the Loan Committee and is pending Manager sign-off.'
+        )
+    else:
+        event_type = 'LOAN_APPROVED'
+        sms_message = (
+            f'Your loan application #{application.queue_sequence} was approved.'
+        )
     send_sms_alert(
         application.member,
         event_type,
-        f'Your loan application #{application.queue_sequence} was {application.status.lower()}.',
+        sms_message,
     )
     return application
 
@@ -270,6 +302,14 @@ def postpone_application(application, months: int, user):
     """
     from loans.models import LoanApplication
 
+    from core.models import AuditLog
+
+    if AuditLog.objects.filter(
+        action='LOAN_POSTPONED',
+        model_name='LoanApplication',
+        object_id=str(application.pk),
+    ).exists():
+        raise ValidationError('BR12: A loan application may only be postponed once.')
     if application.status != LoanApplication.Status.QUEUED:
         raise ValidationError(
             f'Only QUEUED applications can be postponed; this one is {application.status}.'
@@ -487,13 +527,16 @@ def record_installment_payment(loan, installment_id=None, user=None, payment_ref
         installment.paid = True
         installment.paid_date = timezone.localdate()
         installment.save(update_fields=['paid', 'paid_date'])
+        total_collected = _q(installment.amount_due + installment.penalty_amount)
         audit_write(
             user=user, action='LOAN_INSTALLMENT_PAID', model_name='RepaymentSchedule',
             object_id=str(installment.pk), old_value={'paid': False},
             new_value={
                 'paid': True, 'loan_id': locked_loan.pk,
                 'installment_no': installment.installment_no,
-                'amount': str(installment.amount_due),
+                'installment_amount': str(installment.amount_due),
+                'penalty_amount': str(installment.penalty_amount),
+                'total_collected': str(total_collected),
                 'paid_date': installment.paid_date.isoformat(),
                 'payment_ref': payment_ref,
             },
@@ -511,7 +554,8 @@ def record_installment_payment(loan, installment_id=None, user=None, payment_ref
         send_sms_alert(
             locked_loan.member,
             'LOAN_INSTALLMENT_PAID',
-            f'Loan installment #{installment.installment_no} of {installment.amount_due} ETB was paid.',
+            f'Loan installment #{installment.installment_no} payment of '
+            f'{total_collected} ETB was collected, including any overdue penalty.',
         )
     return installment
 
@@ -631,9 +675,10 @@ def grant_hardship_grace_period(loan, until_date, user):
     return loan
 
 
-def recover_default_from_guarantor(loan, user):
-    """Mark an unexcused loan as defaulted and transfer liability to guarantor (BR14)."""
-    from loans.models import LoanApplication
+def recover_default_from_guarantor(loan, user, outstanding_amount=None):
+    """Recover outstanding principal from guarantor savings and mark loan defaulted."""
+    from loans.models import LoanApplication, RepaymentSchedule
+    from savings.services import deduct_savings_balances
 
     if loan.status != LoanApplication.Status.DISBURSED:
         raise ValidationError('Only a disbursed loan can be marked as defaulted.')
@@ -643,7 +688,23 @@ def recover_default_from_guarantor(loan, user):
     with transaction.atomic():
         locked = LoanApplication.objects.select_for_update().get(pk=loan.pk)
         old_status = locked.status
-        outstanding = payoff_figure(locked)
+        outstanding = (
+            payoff_figure(locked) if outstanding_amount is None
+            else _q(Decimal(outstanding_amount))
+        )
+        if outstanding < 0:
+            raise ValidationError('The outstanding recovery amount cannot be negative.')
+        remaining = deduct_savings_balances(
+            locked.guarantor,
+            outstanding,
+            user,
+            f'Guarantor default recovery for loan #{locked.queue_sequence}',
+        )
+        recovered = _q(outstanding - remaining)
+        today = timezone.localdate()
+        RepaymentSchedule.objects.filter(loan=locked, paid=False).update(
+            paid=True, paid_date=today,
+        )
         locked.status = LoanApplication.Status.DEFAULTED
         locked.save(update_fields=['status'])
         audit_write(
@@ -654,7 +715,16 @@ def recover_default_from_guarantor(loan, user):
                 'status': LoanApplication.Status.DEFAULTED,
                 'guarantor': locked.guarantor.employee_id,
                 'outstanding': str(outstanding),
+                'recovered': str(recovered),
+                'unrecovered': str(remaining),
             },
+        )
+        from notifications.services import send_sms_alert
+        send_sms_alert(
+            locked.guarantor,
+            'GUARANTOR_DEFAULT_RECOVERY',
+            f'ETB {recovered} was recovered from your savings for defaulted loan '
+            f'#{locked.queue_sequence}. Unrecovered principal: ETB {remaining}.',
         )
         loan.status = locked.status
     return locked
