@@ -15,14 +15,13 @@ From the project root, install the dependencies and initialize the database:
 
 ```bash
 pip install -r requirements.txt
-python manage.py migrate
-python manage.py seed_demo
+python manage.py setup_project
 python manage.py runserver
 ```
 
 Open <http://127.0.0.1:8000/> and sign in with one of the demo accounts below.
-The seed command prepares the database and can be run again to restore the demo
-passwords.
+`setup_project` applies database migrations and seeds the demo users and
+configuration. Run it again to restore the demo passwords.
 
 ## Demo logins
 
