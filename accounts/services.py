@@ -9,9 +9,13 @@ from accounts.models import Role, User
 
 
 def register_member(data):
-    """Create a prospective member account and inactive Member profile."""
+    """Create an active member account for a permanent DTU employee."""
     from core.models import Member
 
+    if not data.get('is_permanent_employee'):
+        raise ValidationError(
+            'BR1: Only permanent DTU employees may be activated as members.'
+        )
     validate_password(data['password'])
 
     try:
@@ -35,7 +39,7 @@ def register_member(data):
                 gross_salary=data['gross_salary'],
                 date_joined_cooperative=data['date_joined_cooperative'],
                 is_permanent_employee=data['is_permanent_employee'],
-                status=Member.Status.INACTIVE,
+                status=Member.Status.ACTIVE,
             )
     except IntegrityError as exc:
         raise ValidationError(

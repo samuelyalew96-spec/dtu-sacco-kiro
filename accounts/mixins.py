@@ -34,13 +34,10 @@ class RoleRequiredMixin(LoginRequiredMixin):
     allowed_roles: list = []
 
     def dispatch(self, request, *args, **kwargs):
-        # Let LoginRequiredMixin handle the unauthenticated case first.
-        # If it issues a redirect (302), return it immediately.
-        response = super().dispatch(request, *args, **kwargs)
-        if response.status_code == 302:
-            return response
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
 
         user_role = getattr(request.user, 'role', None)
         if not user_role or user_role not in self.allowed_roles:
             raise PermissionDenied
-        return response
+        return super().dispatch(request, *args, **kwargs)

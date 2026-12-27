@@ -12,6 +12,8 @@ from django.shortcuts import redirect, render
 from django.views import View
 from django.views.generic import TemplateView
 
+from accounts.mixins import RoleRequiredMixin
+from accounts.models import Role
 from .forms import MemberRegistrationForm
 from .services import register_member
 
@@ -39,8 +41,9 @@ class RoleRedirectView(LoginRequiredMixin, View):
         return redirect(target)
 
 
-class RegisterView(TemplateView):
-    """Public prospective-member registration; activation remains Manager-only."""
+class RegisterView(RoleRequiredMixin, TemplateView):
+    """Manager-only registration for permanent employees."""
+    allowed_roles = [Role.MANAGER]
     template_name = 'accounts/register.html'
 
     def get(self, request, *args, **kwargs):
@@ -54,9 +57,6 @@ class RegisterView(TemplateView):
             except ValidationError as exc:
                 form.add_error(None, exc.messages)
             else:
-                messages.success(
-                    request,
-                    'Registration submitted. A Manager must verify your employment before activation.',
-                )
-                return redirect('accounts:login')
+                messages.success(request, 'Member registered and activated successfully.')
+                return redirect('manager:dashboard')
         return render(request, self.template_name, {'form': form})
